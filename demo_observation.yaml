@@ -1,0 +1,40 @@
+schema_version: 1
+
+source:
+  type: point
+  photometry:
+    system: AB
+    magnitude: 18.0
+    band: johnson_v  # uses synphot standard bandpass
+    
+telescope:
+  diameter_m: 0.5
+  focal_length_mm: 4000.0
+  obstruction_m: 0.15
+
+detector:
+  pixel_size_um: 3.76
+  read_noise_e: 1.5
+  dark_current_e_per_s_per_pix: 0.001
+  full_well_e: 50000
+  gain_e_per_adu: 1.0
+  qe:
+    value: 0.8  # Flat 80% QE for demo
+
+site:
+  seeing_fwhm_arcsec: 2.0
+  atmosphere:
+    transmission:
+      value: 0.9
+    airmass: 1.2
+  sky:
+    surface_brightness: 21.0
+    sb_unit: mag/arcsec2
+    photometry_system: AB
+    band: johnson_v
+
+observation:
+  exposure_s: 300.0
+  n_exposures: 10
+  bandpass: johnson_v
+  extraction_aperture_fwhm_multiplier: 1.5
