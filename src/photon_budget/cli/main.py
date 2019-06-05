@@ -232,5 +232,51 @@ observation:
     
     calculate("demo_observation.yaml")
 
+@app.command()
+def demo_line():
+    """Run the synthetic demo for a narrowband emission line."""
+    import os
+    
+    demo_yaml = """schema_version: 1
+source:
+  type: point
+  emission_lines:
+    - wavelength_nm: 656.28  # H-alpha
+      integrated_flux: 1e-15
+      flux_unit: "erg / (cm2 s)"
+      width_nm: 0.1
+telescope:
+  diameter_m: 0.5
+  focal_length_mm: 4000.0
+detector:
+  pixel_size_um: 3.76
+  read_noise_e: 1.5
+  dark_current_e_per_s_per_pix: 0.001
+  full_well_e: 50000
+  gain_e_per_adu: 1.0
+  qe:
+    value: 0.8
+site:
+  seeing_fwhm_arcsec: 2.0
+  atmosphere:
+    transmission:
+      value: 0.9
+  sky:
+    surface_brightness: 22.0
+    sb_unit: mag/arcsec2
+    photometry_system: AB
+    band: johnson_v
+observation:
+  exposure_s: 600.0
+  n_exposures: 5
+  bandpass: johnson_v  # Note: A real narrowband filter would be used here. We use v for demo.
+"""
+    with open("demo_line.yaml", "w") as f:
+        f.write(demo_yaml)
+    
+    console.print("[bold green]Created demo_line.yaml[/bold green]")
+    console.print("Running [bold cyan]photon-budget calculate demo_line.yaml[/bold cyan]\n")
+    calculate("demo_line.yaml")
+
 if __name__ == "__main__":
     app()
