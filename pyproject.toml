@@ -1,21 +1,27 @@
 [project]
 name = "photon-budget"
-version = "0.1.0"
-description = "Add your description here"
+version = "2.0.0"
+description = "A transparent astrophysical photon accounting ledger and SNR calculator across the optical train, atmospheric path, and detector."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 dependencies = [
-    "astropy>=8.0.1",
-    "matplotlib>=3.11.2",
-    "numpy>=2.5.3",
-    "pandas>=3.0.5",
-    "pydantic>=2.13.5",
-    "pytest>=9.1.1",
-    "rich>=15.0.0",
-    "scipy>=1.18.1",
-    "streamlit>=1.63.0",
-    "synphot>=1.7.0",
-    "typer>=0.27.2",
+    "astropy>=6.0.0",
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "pydantic>=2.0.0",
+    "scipy>=1.10.0",
+    "rich>=13.0.0",
+    "synphot>=1.4.0",
+    "typer>=0.9.0",
+]
+
+[project.optional-dependencies]
+web = [
+    "streamlit>=1.30.0",
+    "matplotlib>=3.7.0",
+]
+dev = [
+    "pytest>=8.0.0",
 ]
 
 [project.scripts]
@@ -23,5 +29,9 @@ photon-budget = "photon_budget.cli.main:app"
 pbudget = "photon_budget.cli.main:app"
 
 [build-system]
-requires = ["uv_build>=0.12.10,<0.13.0"]
-build-backend = "uv_build"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
