@@ -1,653 +1,483 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="system">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>photon-budget — Contabilidad Fotónica & Calculadora de Señal/Ruido Astronómica</title>
-  <meta name="description" content="Presupuesto riguroso de fotones para astronomía observacional. Sigue el flujo de fotones desde la fuente celeste, la atmósfera, la óptica del telescopio y el detector hasta el cálculo analítico de SNR y tiempos de exposición.">
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <!-- KaTeX for Scientific Math Formulas -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/style.css">
-  
+  <title>photon-budget — Presupuesto fotónico y cálculo de SNR astronómico</title>
+  <meta name="description" content="Contabilidad fotónica paso a paso desde la fuente astronómica hasta el detector CCD/CMOS: cascada de transmisión óptica, presupuesto de varianza de ruido, SNR y cálculos inversos de exposición.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000000'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            space: '#030712',
-            card: '#0f172a',
-            borderSubtle: '#1e293b',
-          }
+    (function () {
+      try {
+        var saved = localStorage.getItem('photon-budget-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        } else {
+          document.documentElement.dataset.theme = 'system';
         }
+      } catch (_) {
+        document.documentElement.dataset.theme = 'system';
       }
-    }
+    })();
   </script>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-space text-slate-200 antialiased selection:bg-cyan-500 selection:text-white">
+<body>
+  <div class="page-shell">
 
-  <!-- Header & Navigation -->
-  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-sky-600 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white font-bold text-xl">
-          <i class="fa-solid fa-atom"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              photon-budget
-              <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-mono">v2.0.0</span>
-            </h1>
-          </div>
-          <p class="text-xs text-slate-400">Contabilidad Fotónica & Banco Metrológico de Señal y Ruido</p>
-        </div>
-      </div>
-
-      <!-- Quick Links -->
-      <div class="flex items-center gap-3">
-        <a href="https://github.com/lorenhey/photon-budget" target="_blank" rel="noopener noreferrer" 
-           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">
-          <i class="fa-brands fa-github text-sm"></i>
-          <span>GitHub</span>
-        </a>
-        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-700 text-cyan-300 transition">
-          <i class="fa-solid fa-file-pdf"></i>
-          <span>Informe</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex border-t border-slate-800/60 text-xs font-medium">
-      <button class="nav-tab-btn active-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="calculator">
-        <i class="fa-solid fa-calculator"></i>
-        <span>Ledger & Calculadora SNR</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="catalog">
-        <i class="fa-solid fa-telescope"></i>
-        <span>Telescopios & Filtros</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="cli">
-        <i class="fa-solid fa-terminal"></i>
-        <span>Consola CLI (pbudget)</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="treatise">
-        <i class="fa-solid fa-book-atlas"></i>
-        <span>Tratado de Señal y Ruido</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- ========================================== -->
-    <!-- TAB 1: CALCULADORA FOTÓNICA & LEDGER -->
-    <!-- ========================================== -->
-    <section id="tab-calculator" class="tab-content space-y-6">
-      
-      <!-- Top Presets Bar -->
-      <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-sm space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-          
-          <!-- Telescope Preset -->
-          <div class="space-y-1">
-            <label for="preset-telescope-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Telescopio & Sensor
-            </label>
-            <select id="preset-telescope-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Astronomical Target Preset -->
-          <div class="space-y-1">
-            <label for="preset-source-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Objetivo Astronómico
-            </label>
-            <select id="preset-source-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Sky & Site Preset -->
-          <div class="space-y-1">
-            <label for="preset-sky-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Brillo de Fondo & Sitio
-            </label>
-            <select id="preset-sky-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Filter Band -->
-          <div class="space-y-1">
-            <label for="filter-band-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Banda Fotométrica
-            </label>
-            <select id="filter-band-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
+    <header class="site-header">
+      <div class="header-top">
+        <div class="header-brand">
+          <h1 class="site-title">photon-budget</h1>
+          <p class="site-subtitle">Libro mayor de fotones, ecuación CCD de relación señal/ruido y planificación de exposiciones.</p>
         </div>
 
-        <!-- Metric KPI Cards Banner -->
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3 border-t border-slate-800 text-xs">
-          <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            <span class="text-slate-400 block text-[11px]">Relación Señal/Ruido (SNR):</span>
-            <span id="metric-snr" class="font-bold text-cyan-400 font-mono text-base">0.0</span>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            <span class="text-slate-400 block text-[11px]">Tasa Electrones Fuente:</span>
-            <span id="metric-source-rate" class="font-bold text-slate-100 font-mono text-xs">0.0 e-/s</span>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            <span class="text-slate-400 block text-[11px]">Fondo de Cielo / Píxel:</span>
-            <span id="metric-sky-rate" class="font-bold text-amber-400 font-mono text-xs">0.0 e-/s</span>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            <span class="text-slate-400 block text-[11px]">Escala de Placa:</span>
-            <span id="metric-plate-scale" class="font-bold text-slate-200 font-mono text-xs">0.0"/pix</span>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            <span class="text-slate-400 block text-[11px]">Régimen de Ruido:</span>
-            <span id="metric-regime" class="font-bold text-xs">—</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Detailed Parameters Sliders Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 bg-card border border-slate-800 rounded-xl p-4 text-xs">
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Magnitud:</span>
-            <span id="label-mag-val" class="font-mono text-cyan-400 font-bold">18.0 mag</span>
-          </div>
-          <input type="range" id="input-magnitude" min="5.0" max="25.0" step="0.1" value="18.0" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Apertura D:</span>
-            <span id="label-diameter-val" class="font-mono text-slate-200 font-bold">0.50 m</span>
-          </div>
-          <input type="range" id="input-diameter" min="0.10" max="10.0" step="0.05" value="0.50" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Focal F:</span>
-            <span id="label-focal-val" class="font-mono text-slate-200 font-bold">4000 mm</span>
-          </div>
-          <input type="range" id="input-focal-length" min="400" max="50000" step="100" value="4000" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Seeing FWHM:</span>
-            <span id="label-seeing-val" class="font-mono text-slate-200 font-bold">2.0"</span>
-          </div>
-          <input type="range" id="input-seeing" min="0.4" max="5.0" step="0.1" value="2.0" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Masa de Aire X:</span>
-            <span id="label-airmass-val" class="font-mono text-slate-200 font-bold">1.20</span>
-          </div>
-          <input type="range" id="input-airmass" min="1.0" max="3.0" step="0.05" value="1.20" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Ruido Lectura:</span>
-            <span id="label-rn-val" class="font-mono text-slate-200 font-bold">1.5 e-</span>
-          </div>
-          <input type="range" id="input-read-noise" min="0.5" max="15.0" step="0.5" value="1.5" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">Subexposición:</span>
-            <span id="label-exp-val" class="font-mono text-emerald-400 font-bold">300 s</span>
-          </div>
-          <input type="range" id="input-exposure" min="5" max="1800" step="5" value="300" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="text-slate-400">N° Tomas:</span>
-            <span id="label-nexp-val" class="font-mono text-emerald-400 font-bold">10</span>
-          </div>
-          <input type="range" id="input-n-exposures" min="1" max="100" step="1" value="10" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-        </div>
-      </div>
-
-      <!-- Plots & Visualizers Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- Waterfall Cascade Plot -->
-        <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-xl space-y-3">
-          <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-2">
-            <span class="font-bold text-white flex items-center gap-1.5">
-              <i class="fa-solid fa-layer-group text-sky-400"></i>
-              Cascada de Fotones en el Tren Óptico
-            </span>
-            <span class="text-[11px] text-slate-400 font-mono">Tasa Absoluta</span>
-          </div>
-          <div id="cascade-plot-container" class="w-full"></div>
-        </div>
-
-        <!-- Noise Variance Donut Chart -->
-        <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-xl space-y-3">
-          <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-2">
-            <span class="font-bold text-white flex items-center gap-1.5">
-              <i class="fa-solid fa-chart-pie text-amber-400"></i>
-              Distribución de Varianza de Ruido (Ecuación CCD)
-            </span>
-            <span class="text-[11px] text-slate-400 font-mono">σ² (e-²)</span>
-          </div>
-          <div id="donut-plot-container" class="w-full"></div>
-        </div>
-
-      </div>
-
-      <!-- SNR Curve vs Exposure Time -->
-      <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-xl space-y-3">
-        <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-2">
-          <span class="font-bold text-white flex items-center gap-1.5">
-            <i class="fa-solid fa-arrow-trend-up text-cyan-400"></i>
-            Progresión de la Relación Señal-Ruido vs. Tiempo de Exposición
-          </span>
-          <span class="text-[11px] text-slate-400 font-mono">Escala Logarítmica t</span>
-        </div>
-        <div id="snr-curve-container" class="w-full"></div>
-      </div>
-
-      <!-- Metrological Table & Inverse Solvers Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        <!-- Column 1: Inverse Solvers -->
-        <div class="bg-card border border-slate-800 rounded-xl p-5 space-y-5">
-          <h2 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
-            <i class="fa-solid fa-bullseye text-cyan-400"></i>
-            <span>Cálculos Inversos de Fotometría</span>
-          </h2>
-
-          <!-- Solve for Exposure Time -->
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">1. Tiempo Requerido para SNR Objetivo</label>
-            <div class="flex items-center gap-2">
-              <input type="number" id="input-target-snr" value="100.0" min="1" max="1000" step="1" 
-                     class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
-              <button id="btn-solve-exposure" class="flex-1 py-1.5 bg-cyan-900/60 hover:bg-cyan-800 border border-cyan-700 text-cyan-200 text-xs font-medium rounded-lg transition">
-                Resolver Tiempo
-              </button>
-            </div>
-            <div id="exposure-solution-result"></div>
-          </div>
-
-          <!-- Solve for Limiting Magnitude -->
-          <div class="space-y-2 pt-3 border-t border-slate-800">
-            <label class="block text-xs font-semibold text-slate-300">2. Magnitud Límite para Detección</label>
-            <div class="flex items-center gap-2">
-              <input type="number" id="input-limit-snr" value="5.0" min="1" max="50" step="0.5" 
-                     class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
-              <button id="btn-solve-limit" class="flex-1 py-1.5 bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-700 text-emerald-200 text-xs font-medium rounded-lg transition">
-                Calcular Mag Límite
-              </button>
-            </div>
-            <div id="limit-solution-result"></div>
-          </div>
-        </div>
-
-        <!-- Columns 2 & 3: Detailed Ledger Table -->
-        <div class="lg:col-span-2 bg-card border border-slate-800 rounded-xl p-5 space-y-4">
-          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-list-check text-cyan-400"></i>
-              <span>Ledger de Contabilidad Fotónica en la Apertura de Extracción</span>
-            </h2>
-            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">Ecuación CCD Canónica</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400">
-                  <th class="py-2 text-left font-semibold">Término de la Ecuación</th>
-                  <th class="py-2 text-right font-semibold">Electrones Acumulados</th>
-                  <th class="py-2 text-right font-semibold">Aporte a Varianza</th>
-                </tr>
-              </thead>
-              <tbody id="ledger-table-body" class="divide-y divide-slate-800/60">
-                <!-- Populated by JS -->
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Formulation Summary -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
-            <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800 space-y-1">
-              <span class="font-bold text-slate-300">Ecuación CCD de Señal y Ruido:</span>
-              <p>$$\text{SNR} = \frac{S}{\sqrt{S + B + D + N_{\text{pix}} N_{\text{exp}} \sigma_{\text{RN}}^2}}$$</p>
-            </div>
-            <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800 space-y-1">
-              <span class="font-bold text-slate-300">Fracción de Energía Encerrada (EE):</span>
-              <p>$$\text{EE}(r) = 1 - \exp\left( -\frac{r^2}{2\sigma_{\text{PSF}}^2} \right)$$</p>
+        <div class="header-tools">
+          <div class="theme-control">
+            <span class="theme-label">Tema:</span>
+            <div class="theme-group" role="group" aria-label="Selector de tema visual">
+              <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">Sistema</button>
+              <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Claro</button>
+              <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
             </div>
           </div>
+          <button type="button" class="tool-btn" onclick="window.print()">Imprimir</button>
+          <a href="https://github.com/lorenhey/photon-budget" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
         </div>
-
       </div>
-    </section>
 
-    <!-- ========================================== -->
-    <!-- TAB 2: CATÁLOGO DE TELESCOPIOS & FILTROS -->
-    <!-- ========================================== -->
-    <section id="tab-catalog" class="tab-content hidden space-y-6">
-      <div class="bg-card border border-slate-800 rounded-xl p-6 space-y-6">
-        <div>
-          <h2 class="text-lg font-bold text-white flex items-center gap-2">
-            <i class="fa-solid fa-telescope text-cyan-400"></i>
-            <span>Catálogo Instrumental & Bandas Fotométricas</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-1">
-            Parámetros ópticos de telescopios profesionales, sistemas de filtros Johnson-Cousins / SDSS y curvas estándar de cero flujo.
-          </p>
-        </div>
+      <nav class="section-nav" aria-label="Secciones del documento">
+        <a href="#calculadora">Parámetros y cálculo</a>
+        <a href="#cascada">Cascada fotónica</a>
+        <a href="#ledger">Presupuesto CCD</a>
+        <a href="#curva-snr">Curva SNR</a>
+        <a href="#inversos">Cálculos inversos</a>
+        <a href="#catalogo">Catálogo instrumental</a>
+        <a href="#formulacion">Formulación y supuestos</a>
+        <a href="#cli">CLI en Python</a>
+      </nav>
+    </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          <!-- Bandpasses Reference Table -->
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">
-              Sistema de Filtros Fotométricos
-            </h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left">
+    <main>
+      <section id="calculadora" class="workbench" aria-label="Calculadora de presupuesto fotónico">
+
+        <!-- Left column: Native observation parameters -->
+        <aside class="controls-column" aria-label="Parámetros de entrada">
+
+          <fieldset>
+            <legend>Preajustes de observación</legend>
+            <div class="field-stack">
+              <div class="field-row-full">
+                <label for="preset-telescope-select">Telescopio y detector</label>
+                <select id="preset-telescope-select"></select>
+              </div>
+              <div class="field-row-full">
+                <label for="preset-source-select">Fuente astronómica</label>
+                <select id="preset-source-select"></select>
+              </div>
+              <div class="field-row-full">
+                <label for="preset-sky-select">Sitio y brillo de cielo</label>
+                <select id="preset-sky-select"></select>
+              </div>
+              <div class="field-row-full">
+                <label for="filter-band-select">Banda fotométrica</label>
+                <select id="filter-band-select"></select>
+              </div>
+              <div class="fieldset-actions">
+                <button type="button" id="btn-reset-params" class="tool-btn">Restablecer valores</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Fuente y fondo de cielo</legend>
+            <div class="field-stack">
+              <div class="radio-inline" role="radiogroup" aria-label="Morfología de la fuente">
+                <label><input type="radio" name="source-type" id="source-type-point" value="point" checked> Puntual</label>
+                <label><input type="radio" name="source-type" id="source-type-extended" value="extended"> Extendida</label>
+              </div>
+              <div class="field-row">
+                <label for="input-magnitude" id="label-mag-title">Magnitud <span class="field-unit">(mag)</span></label>
+                <input type="number" id="input-magnitude" min="0" max="32" step="0.1" value="18.0">
+                <div class="range-wrap">
+                  <input type="range" id="range-magnitude" min="5.0" max="26.0" step="0.1" value="18.0" aria-label="Ajuste continuo de magnitud">
+                </div>
+              </div>
+              <div class="field-row">
+                <label for="input-sky-mag">Cielo <span class="field-unit">(mag/arcsec²)</span></label>
+                <input type="number" id="input-sky-mag" min="14" max="26" step="0.1" value="21.2">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Atmósfera y óptica</legend>
+            <div class="field-stack">
+              <div class="field-row">
+                <label for="input-airmass">Masa de aire <var>X</var> <span class="field-unit">(0 = espacio)</span></label>
+                <input type="number" id="input-airmass" min="0" max="4.0" step="0.05" value="1.20">
+              </div>
+              <div class="field-row">
+                <label for="input-seeing">Seeing FWHM <span class="field-unit">(")</span></label>
+                <input type="number" id="input-seeing" min="0.1" max="10.0" step="0.1" value="1.80">
+              </div>
+              <div class="field-row">
+                <label for="input-diameter">Apertura <var>D</var> <span class="field-unit">(m)</span></label>
+                <input type="number" id="input-diameter" min="0.05" max="39.0" step="0.05" value="0.50">
+              </div>
+              <div class="field-row">
+                <label for="input-obstruction">Obstrucción central <var>d</var> <span class="field-unit">(m)</span></label>
+                <input type="number" id="input-obstruction" min="0.0" max="15.0" step="0.01" value="0.15">
+              </div>
+              <div class="field-row">
+                <label for="input-focal-length">Focal <var>F</var> <span class="field-unit">(mm)</span></label>
+                <input type="number" id="input-focal-length" min="100" max="150000" step="50" value="4000">
+              </div>
+              <div class="field-row">
+                <label for="input-opt-throughput">Transmitancia óptica + filtro <span class="field-unit">(%)</span></label>
+                <input type="number" id="input-opt-throughput" min="0" max="100" step="1" value="85">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Detector y estrategia de exposición</legend>
+            <div class="field-stack">
+              <div class="field-row">
+                <label for="input-pixel-size">Tamaño de píxel <span class="field-unit">(µm)</span></label>
+                <input type="number" id="input-pixel-size" min="0.5" max="30" step="0.01" value="3.76">
+              </div>
+              <div class="field-row">
+                <label for="input-binning">Binning</label>
+                <select id="input-binning">
+                  <option value="1" selected>1 × 1</option>
+                  <option value="2">2 × 2</option>
+                  <option value="3">3 × 3</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="input-qe">Eficiencia cuántica QE <span class="field-unit">(%)</span></label>
+                <input type="number" id="input-qe" min="0" max="100" step="1" value="85">
+              </div>
+              <div class="field-row">
+                <label for="input-read-noise">Ruido de lectura <span class="field-unit">(e⁻ RMS)</span></label>
+                <input type="number" id="input-read-noise" min="0" max="50" step="0.1" value="1.5">
+              </div>
+              <div class="field-row">
+                <label for="input-dark-current">Corriente oscura <span class="field-unit">(e⁻/s/pix)</span></label>
+                <input type="number" id="input-dark-current" min="0" max="10" step="0.0005" value="0.001">
+              </div>
+              <div class="field-row">
+                <label for="input-full-well">Pozo lleno <span class="field-unit">(e⁻)</span></label>
+                <input type="number" id="input-full-well" min="1000" max="500000" step="1000" value="50000">
+              </div>
+              <div class="field-row">
+                <label for="input-exposure">Subexposición <var>t</var><sub>sub</sub> <span class="field-unit">(s)</span></label>
+                <input type="number" id="input-exposure" min="0.1" max="36000" step="5" value="300">
+                <div class="range-wrap">
+                  <input type="range" id="range-exposure" min="1" max="1800" step="5" value="300" aria-label="Ajuste continuo de subexposición">
+                </div>
+              </div>
+              <div class="field-row">
+                <label for="input-n-exposures">Número de tomas <var>N</var><sub>exp</sub></label>
+                <input type="number" id="input-n-exposures" min="1" max="1000" step="1" value="10">
+              </div>
+              <div class="field-row">
+                <label for="input-ap-mult">Radio apertura <span class="field-unit">(× FWHM)</span></label>
+                <input type="number" id="input-ap-mult" min="0.25" max="6.0" step="0.05" value="1.35">
+              </div>
+            </div>
+          </fieldset>
+
+        </aside>
+
+        <!-- Right column: Auditable ledger, plots, inverse solvers -->
+        <div class="results-column">
+
+          <!-- Compact tabular status summary -->
+          <section aria-label="Resumen numérico de la observación">
+            <div class="table-wrap">
+              <table class="summary-strip">
                 <thead>
-                  <tr class="border-b border-slate-800 text-slate-400 font-semibold">
-                    <th class="py-2">Filtro</th>
-                    <th class="py-2">λ Central (Å)</th>
-                    <th class="py-2">Ancho Δλ (Å)</th>
-                    <th class="py-2">Flujo F0 (erg/s/cm²/Å)</th>
+                  <tr>
+                    <th>SNR total</th>
+                    <th>Integración</th>
+                    <th>Régimen dominante</th>
+                    <th>Píxel central</th>
+                    <th>Escala y apertura</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60 font-mono text-[11px]">
+                <tbody>
                   <tr>
-                    <td class="py-2 font-bold text-sky-400 font-sans">Johnson U</td>
-                    <td class="py-2">3650 Å</td>
-                    <td class="py-2">680 Å</td>
-                    <td class="py-2">4.18 × 10⁻⁹</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-bold text-blue-400 font-sans">Johnson B</td>
-                    <td class="py-2">4400 Å</td>
-                    <td class="py-2">980 Å</td>
-                    <td class="py-2">6.32 × 10⁻⁹</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-bold text-emerald-400 font-sans">Johnson V</td>
-                    <td class="py-2">5500 Å</td>
-                    <td class="py-2">880 Å</td>
-                    <td class="py-2">3.63 × 10⁻⁹</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-bold text-amber-400 font-sans">Cousins R</td>
-                    <td class="py-2">6500 Å</td>
-                    <td class="py-2">1380 Å</td>
-                    <td class="py-2">2.18 × 10⁻⁹</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-bold text-rose-400 font-sans">Cousins I</td>
-                    <td class="py-2">8000 Å</td>
-                    <td class="py-2">1490 Å</td>
-                    <td class="py-2">1.13 × 10⁻⁹</td>
+                    <td id="summary-snr" data-label="SNR total">—</td>
+                    <td id="summary-time" data-label="Integración">—</td>
+                    <td id="summary-regime" data-label="Régimen dominante">—</td>
+                    <td id="summary-peak" data-label="Píxel central">—</td>
+                    <td id="summary-aperture" data-label="Escala y apertura">—</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-          </div>
+          </section>
 
-          <!-- Observational Facilities Reference -->
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">
-              Observatorios de Referencia
-            </h3>
-            <div class="space-y-2 text-xs">
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-cyan-400">CASLEO — Telescopio Jorge Sahade (2.15m)</span>
-                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">San Juan, Argentina</span>
+          <!-- Photon Cascade Ledger -->
+          <section id="cascada">
+            <h2>1. Libro mayor de fotones en el tren óptico</h2>
+            <div id="cascade-meta" class="meta-line"></div>
+            <div id="cascade-plot-container" class="plot-box"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Etapa del sistema</th>
+                    <th class="num">Factor de etapa</th>
+                    <th class="num">Tasa resultante</th>
+                    <th class="num">Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody id="cascade-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- CCD Signal & Variance Budget -->
+          <section id="ledger">
+            <h2>2. Presupuesto de electrones y varianza (ecuación CCD)</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Término en la apertura</th>
+                    <th class="num">Tasa / parám.</th>
+                    <th class="num">Acumulado</th>
+                    <th class="num">Varianza (e⁻²)</th>
+                    <th class="num">% σ²</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- SNR vs Exposure Plot -->
+          <section id="curva-snr">
+            <h2>3. Progresión de SNR frente al tiempo de subexposición</h2>
+            <div id="snr-curve-container" class="plot-box"></div>
+          </section>
+
+          <!-- Inverse Solvers -->
+          <section id="inversos">
+            <h2>4. Problemas inversos</h2>
+            <div class="inverse-grid">
+
+              <div class="solver-box">
+                <h3>Tiempo requerido para SNR objetivo</h3>
+                <div class="solver-inputs">
+                  <label for="input-target-snr">SNR:</label>
+                  <input type="number" id="input-target-snr" value="100" min="0.5" max="10000" step="1">
+                  <button type="button" id="btn-solve-exposure">Calcular</button>
                 </div>
-                <p class="text-[11px] text-slate-400">Mayor reflector de Argentina situado a 2552 msnm en El Leoncito, con un seeing mediano de 1.2" y cielo oscuro de 21.8 mag/arcsec².</p>
+                <div id="exposure-solution-result" class="solver-output">—</div>
               </div>
 
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-amber-400">EABA — Bosque Alegre (1.54m)</span>
-                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">Córdoba, Argentina</span>
+              <div class="solver-box">
+                <h3>Magnitud límite de detección</h3>
+                <div class="solver-inputs">
+                  <label for="input-limit-snr">SNR:</label>
+                  <input type="number" id="input-limit-snr" value="5.0" min="0.5" max="500" step="0.5">
+                  <button type="button" id="btn-solve-limit">Calcular</button>
                 </div>
-                <p class="text-[11px] text-slate-400">Estación histórica de la Universidad Nacional de Córdoba en las Sierras Chicas, utilizada para espectroscopía y fotometría estelar.</p>
+                <div id="limit-solution-result" class="solver-output">—</div>
               </div>
 
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-emerald-400">Hubble Space Telescope (HST 2.4m)</span>
-                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">Órbita Baja Terrestre</span>
+              <div class="solver-box">
+                <h3>Subexposición máxima antes de saturar</h3>
+                <div class="solver-inputs">
+                  <label for="input-sat-frac">Pozo (%):</label>
+                  <input type="number" id="input-sat-frac" value="80" min="5" max="100" step="5">
+                  <button type="button" id="btn-solve-sat">Calcular</button>
                 </div>
-                <p class="text-[11px] text-slate-400">Apertura espacial sin masa de aire, con resolución limitada exclusivamente por difracción (Airy) y fondo zodiacal.</p>
+                <div id="sat-solution-result" class="solver-output">—</div>
               </div>
+
+              <div class="solver-box">
+                <h3>Subexposición mínima limitada por cielo</h3>
+                <div class="solver-inputs">
+                  <label for="input-sky-ratio"><var>B</var><sub>pix</sub> / σ<sub>RN</sub>²:</label>
+                  <input type="number" id="input-sky-ratio" value="10" min="1" max="100" step="1">
+                  <button type="button" id="btn-solve-sky-min">Calcular</button>
+                </div>
+                <div id="sky-min-solution-result" class="solver-output">—</div>
+              </div>
+
             </div>
-          </div>
+          </section>
 
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ========================================== -->
-    <!-- TAB 3: CONSOLA CLI (PBUDGET) -->
-    <!-- ========================================== -->
-    <section id="tab-cli" class="tab-content hidden space-y-6">
-      <div class="bg-card border border-slate-800 rounded-xl p-6 space-y-4">
-        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-          <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-terminal text-emerald-400"></i>
-              <span>Consola CLI de Contabilidad Fotónica</span>
-            </h2>
-            <p class="text-xs text-slate-400">Emulador de comandos terminales del paquete Python <code class="text-cyan-400">pbudget</code> / <code class="text-cyan-400">photon-budget</code>.</p>
-          </div>
-          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">CLI Ready</span>
+      <!-- Reference Catalog -->
+      <section id="catalogo" class="doc-section">
+        <h2>Catálogo de bandas fotométricas y telescopios de referencia</h2>
+        <p class="note">Los valores de las tablas coinciden exactamente con los parámetros usados por el motor cliente. Podés cargar cualquier banda o instrumento directamente en el cálculo superior.</p>
+
+        <h3>Bandas fotométricas (Johnson-Cousins y SDSS)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Banda</th>
+                <th>Sistema</th>
+                <th class="num">λ₀ (Å)</th>
+                <th class="num">Δλ (Å)</th>
+                <th class="num">F₀ (erg·s⁻¹·cm⁻²·Å⁻¹)</th>
+                <th class="num">k (mag/airmass)</th>
+                <th class="num">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-bands-body"></tbody>
+          </table>
         </div>
 
-        <!-- Terminal Output -->
-        <div id="cli-terminal-output" class="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-slate-300 h-96 overflow-y-auto space-y-1.5 shadow-inner leading-relaxed">
-          <!-- Populated by JS -->
+        <h3>Telescopios y detectores preconfigurados</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Instrumento / sitio</th>
+                <th class="num">D (m)</th>
+                <th class="num">d (m)</th>
+                <th class="num">F (mm)</th>
+                <th class="num">T<sub>opt</sub></th>
+                <th class="num">Píxel (µm)</th>
+                <th class="num">QE</th>
+                <th class="num">RN (e⁻)</th>
+                <th class="num">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-telescopes-body"></tbody>
+          </table>
         </div>
+      </section>
 
-        <!-- Terminal Input -->
-        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2">
-          <span class="text-emerald-400 font-mono font-bold">$</span>
-          <input type="text" id="cli-terminal-input" placeholder="Escribí un comando (ej: pbudget calculate, pbudget exposure --snr 100, demo)..." 
-                 class="flex-1 bg-transparent text-xs font-mono text-slate-100 focus:outline-none placeholder-slate-500">
-        </div>
-
-        <!-- Cheatsheet -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-400 pt-2">
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">pbudget calculate</span>
-            <p class="text-[10px] mt-0.5">Calcula el ledger fotónico y SNR completo.</p>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">pbudget exposure --snr 100</span>
-            <p class="text-[10px] mt-0.5">Calcula el tiempo de exposición necesario.</p>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">demo</span>
-            <p class="text-[10px] mt-0.5">Ejecuta la secuencia guiada de contabilidad.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 4: TRATADO TEÓRICO DE SEÑAL Y RUIDO -->
-    <!-- ========================================== -->
-    <section id="tab-treatise" class="tab-content hidden space-y-6">
-      <article class="bg-card border border-slate-800 rounded-xl p-8 space-y-8 text-slate-300 leading-relaxed text-sm">
-        
-        <header class="border-b border-slate-800 pb-6">
-          <div class="flex items-center gap-2 text-xs font-mono text-cyan-400 mb-2">
-            <span>METROLOGÍA ASTRONÓMICA</span>
-            <span>•</span>
-            <span>PRESUPUESTO FOTÓNICO Y DETECTORES</span>
-          </div>
-          <h2 class="text-2xl font-bold text-white">
-            Tratado de Contabilidad Fotónica, Ecuación Canónica CCD y Régimen de Ruido
-          </h2>
-          <p class="text-xs text-slate-400 mt-2">
-            Autor: <span class="text-slate-200 font-medium">Lorenzo Heyden</span> | Banco de herramientas photon-budget v2.0.0
-          </p>
-        </header>
-
-        <!-- Section 1 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">1</span>
-            El Viaje del Fotón: De la Fuente al Detector
-          </h3>
+      <!-- Mathematical Formulation -->
+      <section id="formulacion" class="doc-section">
+        <h2>Formulación matemática y alcance del modelo</h2>
+        <div class="prose">
           <p>
-            Un fotón emitido por una estrella o galaxia atraviesa varios medios y elementos ópticos antes de convertirse en una carga medible (fotoelectrón) en la capacitancia de un píxel detector:
+            El cálculo sigue el haz desde el flujo incidente en el tope de la atmósfera (TOA) hasta los fotoelectrones extraídos en la apertura fotométrica, conservando explícitamente cada factor de pérdida.
           </p>
-          <ol class="list-decimal pl-6 space-y-1.5 text-xs text-slate-300">
-            <li><strong>Espacio Interstellar e Intergaláctico:</strong> Atenuación por polvo ($A_\lambda = R_V \cdot E(B-V)$).</li>
-            <li><strong>Atmósfera Terrestre:</strong> Dispersión Rayleigh ($\propto \lambda^{-4}$), absorción molecular por ozono ($O_3$) y vapor de agua ($H_2O$), parametrizada mediante el coeficiente de extinción $k_\lambda$ y la masa de aire $X = \sec(z)$:
-              $$T_{\text{atm}}(\lambda) = 10^{-0.4 \cdot k_\lambda \cdot X}$$
-            </li>
-            <li><strong>Apertura Colectora:</strong> Área efectiva de captación $A_{\text{eff}} = \frac{\pi}{4}(D^2 - d_{\text{obs}}^2)$.</li>
-            <li><strong>Tren Óptico:</strong> Reflectancia de espejos primario y secundario ($R_1 \cdot R_2 \approx 0.85 - 0.96$), transmitancia de lentes correctoras y paso de banda del filtro fotométrico ($T_{\text{filt}}$).</li>
-            <li><strong>Eficiencia Cuántica ($\text{QE}$):</strong> Probabilidad de que un fotón incidente genere un par electrón-hueco en el silicio ($0.75 - 0.95$).</li>
-          </ol>
-        </section>
 
-        <!-- Section 2 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">2</span>
-            La Ecuación Canónica de Señal y Ruido (CCD Equation)
-          </h3>
+          <h3>1. Flujo fotónico y transmisión en el tren óptico</h3>
           <p>
-            Considerando una apertura fotométrica circular que contiene $N_{\text{pix}}$ píxeles, un tiempo de integración por subexposición $t_{\text{sub}}$ y un número de tomas $N_{\text{exp}}$ (con tiempo total $t_{\text{tot}} = N_{\text{exp}} \cdot t_{\text{sub}}$), el número de electrones de señal $S$ y las fuentes independientes de varianza Poisson y Gaussiana son:
+            En esta interfaz cliente se utiliza una aproximación de banda rectangular centrada en <var>λ</var><sub>0</sub> de ancho Δ<var>λ</var> con flujo de referencia <var>F</var><sub>0</sub> y energía de fotón <var>E</var><sub>γ</sub> = <var>hc</var>/<var>λ</var><sub>0</sub>. La transmisión atmosférica se parametriza mediante la ley de extinción <var>T</var><sub>atm</sub> = 10<sup>−0.4 <var>k</var> <var>X</var></sup>, y el área efectiva descuenta la obstrucción central <var>A</var><sub>eff</sub> = (π/4)(<var>D</var>² − <var>d</var>²).
           </p>
-          <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-cyan-300">
-            $$\text{SNR} = \frac{S}{\sqrt{S + B + D + N_{\text{pix}} \cdot N_{\text{exp}} \cdot \sigma_{\text{RN}}^2}}$$
+          <div class="formula">
+            <var>Ṅ</var><sub>e⁻</sub> = <span class="frac"><span class="num"><var>F</var><sub>0</sub> · 10<sup>−0.4 <var>m</var></sup> · Δ<var>λ</var></span><span class="den"><var>hc</var> / <var>λ</var><sub>0</sub></span></span> · <var>A</var><sub>eff</sub> · <var>T</var><sub>atm</sub> · <var>T</var><sub>opt</sub> · QE
           </div>
-          <p class="text-xs">
-            Donde $S$ es la señal neta de la fuente encerrada en la apertura ($\text{EE} \cdot R_{\text{src}} \cdot t_{\text{tot}}$), $B$ son los electrones del fondo de cielo acumulados en los mismos píxeles, $D = I_{\text{dark}} \cdot N_{\text{pix}} \cdot t_{\text{tot}}$ es la corriente oscura térmica y $\sigma_{\text{RN}}$ es el ruido de lectura eficaz del convertidor analógico-digital en electrones RMS.
+          <p class="note">
+            Nota de alcance: el paquete Python completo (<code>photon-budget</code>) integra espectros tabulados, líneas de emisión y curvas de transmisión dependientes de λ mediante <code>astropy.units</code> y <code>synphot</code>. Esta interfaz web estática evalúa el modelo analítico por banda para inspección inmediata sin backend. En ambos motores, el brillo superficial de cielo configurado se propaga con el mismo throughput del sistema.
           </p>
-        </section>
 
-        <!-- Section 3 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">3</span>
-            Diagnóstico de Regímenes de Ruido
-          </h3>
+          <h3>2. Ecuación canónica CCD de relación señal/ruido</h3>
           <p>
-            El comportamiento asintótico del sistema depende de cuál de los cuatro términos domina el denominador de la varianza:
+            Para <var>N</var><sub>exp</sub> subexposiciones de duración <var>t</var><sub>sub</sub> (<var>t</var><sub>tot</sub> = <var>N</var><sub>exp</sub> · <var>t</var><sub>sub</sub>) y una apertura de extracción que abarca <var>N</var><sub>pix</sub> píxeles:
           </p>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs my-3">
-            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-              <span class="font-bold text-sky-400">Shot-Noise Limited ($S \gg B, D, \text{RN}^2$):</span>
-              <p>Objetivos brillantes. El ruido está dominado por la naturaleza cuántica de la luz propia de la estrella: $\text{SNR} \approx \sqrt{S} \propto \sqrt{t}$.</p>
-            </div>
-            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-              <span class="font-bold text-amber-400">Sky-Background Limited ($B \gg S, D, \text{RN}^2$):</span>
-              <p>Objetos tenues con exposiciones largas. El ruido de fotones del cielo domina: $\text{SNR} \propto \frac{S}{\sqrt{B}} \propto D \sqrt{t} / \theta_{\text{seeing}}$.</p>
-            </div>
-            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-              <span class="font-bold text-rose-400">Readout-Noise Limited ($\text{RN}^2 \gg S, B, D$):</span>
-              <p>Exposiciones cortas o espectroscopía de alta dispersión: $\text{SNR} \approx \frac{S}{\sqrt{N_{\text{pix}} N_{\text{exp}}} \sigma_{\text{RN}}} \propto t$.</p>
-            </div>
+          <div class="formula">
+            SNR = <span class="frac"><span class="num"><var>S</var></span><span class="den">√(<var>S</var> + <var>B</var> + <var>D</var> + <var>N</var><sub>pix</sub> · <var>N</var><sub>exp</sub> · σ<sub>RN</sub>²)</span></span>
           </div>
-        </section>
-
-        <!-- Section 4 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">4</span>
-            Apertura Óptima y Fracción de Energía Encerrada (EE)
-          </h3>
           <p>
-            El perfil de intensidad espacial (PSF) de una fuente puntual bajo turbulencia atmosférica (seeing) se aproxima por una gaussiana bidimensional con $\sigma = \text{FWHM} / 2.355$. Integrando radialmente, la fracción de energía encerrada en un radio $r$ es:
+            donde <var>S</var> = EE(<var>r</var>) · <var>Ṅ</var><sub>e⁻</sub> · <var>t</var><sub>tot</sub> es la señal de la fuente en la apertura (para fuentes extendidas se integra sobre el área angular Ω<sub>ap</sub> = π<var>r</var>²), <var>B</var> son los fotoelectrones del cielo, <var>D</var> = <var>I</var><sub>dark</sub> · <var>N</var><sub>pix</sub> · <var>t</var><sub>tot</sub> es la corriente oscura térmica y σ<sub>RN</sub> es el ruido de lectura RMS por píxel y lectura.
           </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-emerald-300">
-            $$\text{EE}(r) = 1 - \exp\left( -\frac{r^2}{2\sigma^2} \right)$$
-          </div>
-          <p class="text-xs">
-            Si el radio de apertura es demasiado pequeño, se pierde señal de la fuente ($S$ baja). Si es demasiado grande, se agrega ruido de cielo y lectura innecesario ($B$ y $N_{\text{pix}} \sigma_{\text{RN}}^2$ crecen como $r^2$). El radio analíticamente óptimo para maximizar la relación señal/ruido en régimen de cielo ocurre a:
+
+          <h3>3. PSF gaussiana y energía encerrada</h3>
+          <p>
+            Aproximando la PSF por una gaussiana bidimensional de desviación estándar σ<sub>PSF</sub> = FWHM / 2.35482, la fracción de energía encerrada dentro de un radio <var>r</var> es:
           </p>
-          <div class="p-2 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-amber-300 text-xs">
-            $$r_{\text{opt}} \approx 1.346 \cdot \sigma \approx 0.57 \cdot \text{FWHM}$$
+          <div class="formula">
+            EE(<var>r</var>) = 1 − exp(−<var>r</var>² / (2σ<sub>PSF</sub>²)) &nbsp;&nbsp;·&nbsp;&nbsp; <var>r</var><sub>opt</sub> ≈ 1.346 σ<sub>PSF</sub> ≈ 0.57 FWHM (límite dominado por cielo)
           </div>
-        </section>
 
-      </article>
-    </section>
+          <h3>4. Regímenes asintóticos de ruido</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Régimen</th>
+                  <th>Condición dominante</th>
+                  <th>Escalado de SNR</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Disparo de fuente (shot)</strong></td>
+                  <td class="mono">S ≫ B, D, N_pix·N_exp·σ_RN²</td>
+                  <td class="mono">SNR ≈ √S ∝ √t</td>
+                </tr>
+                <tr>
+                  <td><strong>Fondo de cielo</strong></td>
+                  <td class="mono">B ≫ S, D, N_pix·N_exp·σ_RN²</td>
+                  <td class="mono">SNR ≈ S / √B ∝ D·√t / FWHM</td>
+                </tr>
+                <tr>
+                  <td><strong>Ruido de lectura</strong></td>
+                  <td class="mono">N_pix·N_exp·σ_RN² ≫ S, B, D</td>
+                  <td class="mono">SNR ≈ S / (√(N_pix·N_exp)·σ_RN) ∝ t</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-  </main>
+      <!-- Real Python CLI Reference -->
+      <section id="cli" class="doc-section">
+        <h2>Uso desde línea de comandos (paquete Python)</h2>
+        <div class="prose">
+          <p>
+            Para integración espectral completa con <code>astropy</code> y <code>synphot</code>, configuraciones YAML reproducibles y líneas de emisión angostas, ejecutá el motor Python localmente:
+          </p>
+          <pre class="code-block"><code># Instalar dependencias en entorno local (con uv o pip)
+pip install -e .
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/80 bg-slate-950 py-6 mt-12 text-xs text-slate-500">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap justify-between items-center gap-4">
+# Generar configuración de ejemplo y calcular ledger completo
+photon-budget demo
+
+# Calcular presupuesto fotónico y cascada de pérdidas desde YAML
+photon-budget calculate demo_observation.yaml
+photon-budget losses demo_observation.yaml
+
+# Resolver tiempo de exposición y magnitud límite
+photon-budget exposure demo_observation.yaml --snr 100
+photon-budget limit demo_observation.yaml --snr 5
+
+# Demostración de línea de emisión angosta (H-alpha)
+photon-budget demo-line</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
       <div>
-        <p class="font-medium text-slate-400">photon-budget v2.0.0 — Astrophysical Photon Accounting Engine</p>
-        <p class="text-[11px] text-slate-500">Desarrollado con rigor metrológico por Lorenzo Heyden (@lorenhey).</p>
+        <p><strong>photon-budget</strong> — Motor de contabilidad fotónica y cálculo de SNR para astronomía observacional.</p>
+        <p>
+          Obra original dedicada al dominio público bajo
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal (Public Domain Dedication)</a>
+          (<a href="https://github.com/lorenhey/photon-budget/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>).
+          Las dependencias externas de Python conservan sus licencias originales.
+        </p>
       </div>
-      <div class="flex items-center gap-4 text-[11px]">
-        <a href="https://github.com/lorenhey/photon-budget" class="text-slate-400 hover:text-cyan-400 transition">Repositorio</a>
-        <span>•</span>
-        <a href="https://github.com/lorenhey/photon-budget/blob/master/LICENSE" class="text-slate-400 hover:text-cyan-400 transition">Licencia MIT</a>
-        <span>•</span>
-        <span class="text-slate-500">Zero-Backend Client-Side Web Application</span>
+      <div>
+        <p><a href="https://github.com/lorenhey/photon-budget" target="_blank" rel="noopener noreferrer">github.com/lorenhey/photon-budget</a></p>
+        <p>Sitio estático local sin dependencias externas en navegador.</p>
       </div>
-    </div>
-  </footer>
+    </footer>
 
-  <!-- Scripts in dependency order -->
+  </div>
+
   <script src="js/photon-engine.js"></script>
   <script src="js/photon-catalog.js"></script>
   <script src="js/photon-plotter.js"></script>
-  <script src="js/photon-cli.js"></script>
   <script src="js/photon-app.js"></script>
-
-  <!-- Auto-render KaTeX -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      if (typeof renderMathInElement === 'function') {
-        renderMathInElement(document.body, {
-          delimiters: [
-            {left: '$$', right: '$$', display: true},
-            {left: '$', right: '$', display: false}
-          ],
-          throwOnError: false
-        });
-      }
-    });
-  </script>
 </body>
 </html>
