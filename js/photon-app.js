@@ -1,15 +1,375 @@
 /**
- * photon-budget — Web Application Controller
- * Pure vanilla JS: theme manager (system/light/dark), synchronized parameter form,
- * auditable photon cascade, CCD ledger, scientific SVG plots, inverse solvers,
- * and dynamic reference catalog tables.
+ * photon-budget — Web Application Controller (ES / EN)
+ * Pure vanilla JS: offline ES/EN switcher, theme manager (system/light/dark),
+ * synchronized parameter form, auditable photon cascade, CCD ledger,
+ * scientific SVG plots, inverse solvers, and dynamic reference catalog tables.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   const THEME_STORAGE_KEY = 'photon-budget-theme';
+  const LANG_STORAGE_KEY = 'photon-budget-lang';
+
+  const I18N = {
+    es: {
+      page_title: 'photon-budget — Presupuesto fotónico y cálculo de SNR astronómico',
+      site_subtitle: 'Libro mayor de fotones, ecuación CCD de relación señal/ruido y planificación de exposiciones.',
+      lang_label: 'Idioma:',
+      theme_label: 'Tema:',
+      theme_system: 'Sistema',
+      theme_light: 'Claro',
+      theme_dark: 'Oscuro',
+      btn_print: 'Imprimir',
+      link_github: 'Repositorio GitHub',
+      nav_calc: 'Parámetros y cálculo',
+      nav_cascade: 'Cascada fotónica',
+      nav_ledger: 'Presupuesto CCD',
+      nav_snr: 'Curva SNR',
+      nav_inverse: 'Cálculos inversos',
+      nav_catalog: 'Catálogo instrumental',
+      nav_model: 'Formulación y supuestos',
+      nav_cli: 'CLI en Python',
+      legend_presets: 'Preajustes de observación',
+      lbl_preset_tel: 'Telescopio y detector',
+      lbl_preset_src: 'Fuente astronómica',
+      lbl_preset_sky: 'Sitio y brillo de cielo',
+      lbl_band: 'Banda fotométrica',
+      btn_reset: 'Restablecer valores',
+      legend_source: 'Fuente y fondo de cielo',
+      src_point: 'Puntual',
+      src_extended: 'Extendida',
+      lbl_mag_point: 'Magnitud <span class="field-unit">(mag)</span>',
+      lbl_mag_ext: 'Brillo superficial <span class="field-unit">(mag/arcsec²)</span>',
+      lbl_sky_mag: 'Cielo <span class="field-unit">(mag/arcsec²)</span>',
+      legend_atm_opt: 'Atmósfera y óptica',
+      lbl_airmass: 'Masa de aire <var>X</var> <span class="field-unit">(0 = espacio)</span>',
+      lbl_seeing: 'Seeing FWHM <span class="field-unit">(")</span>',
+      lbl_diameter: 'Apertura <var>D</var> <span class="field-unit">(m)</span>',
+      lbl_obstruction: 'Obstrucción central <var>d</var> <span class="field-unit">(m)</span>',
+      lbl_focal: 'Focal <var>F</var> <span class="field-unit">(mm)</span>',
+      lbl_opt_th: 'Transmitancia óptica + filtro <span class="field-unit">(%)</span>',
+      legend_detector: 'Detector y estrategia de exposición',
+      lbl_pixel: 'Tamaño de píxel <span class="field-unit">(µm)</span>',
+      lbl_binning: 'Binning',
+      lbl_qe: 'Eficiencia cuántica QE <span class="field-unit">(%)</span>',
+      lbl_rn: 'Ruido de lectura <span class="field-unit">(e⁻ RMS)</span>',
+      lbl_dark: 'Corriente oscura <span class="field-unit">(e⁻/s/pix)</span>',
+      lbl_fw: 'Pozo lleno <span class="field-unit">(e⁻)</span>',
+      lbl_tsub: 'Subexposición <var>t</var><sub>sub</sub> <span class="field-unit">(s)</span>',
+      lbl_nexp: 'Número de tomas <var>N</var><sub>exp</sub>',
+      lbl_ap: 'Radio apertura <span class="field-unit">(× FWHM)</span>',
+      sum_th_snr: 'SNR total',
+      sum_th_time: 'Integración',
+      sum_th_regime: 'Régimen dominante',
+      sum_th_peak: 'Píxel central',
+      sum_th_ap: 'Escala y apertura',
+      h2_cascade: '1. Libro mayor de fotones en el tren óptico',
+      cas_th_stage: 'Etapa del sistema',
+      cas_th_factor: 'Factor de etapa',
+      cas_th_rate: 'Tasa resultante',
+      cas_th_cum: 'Acumulado',
+      h2_ledger: '2. Presupuesto de electrones y varianza (ecuación CCD)',
+      led_th_term: 'Término en la apertura',
+      led_th_rate: 'Tasa / parám.',
+      led_th_cum: 'Acumulado',
+      led_th_var: 'Varianza (e⁻²)',
+      h2_snr_curve: '3. Progresión de SNR frente al tiempo de subexposición',
+      h2_inverse: '4. Problemas inversos',
+      inv_h3_exp: 'Tiempo requerido para SNR objetivo',
+      inv_h3_lim: 'Magnitud límite de detección',
+      inv_h3_sat: 'Subexposición máxima antes de saturar',
+      inv_h3_sky: 'Subexposición mínima limitada por cielo',
+      inv_lbl_well: 'Pozo (%):',
+      btn_calc: 'Calcular',
+      cat_h2: 'Catálogo de bandas fotométricas y telescopios de referencia',
+      cat_note: 'Los valores de las tablas coinciden exactamente con los parámetros usados por el motor cliente. Podés cargar cualquier banda o instrumento directamente en el cálculo superior.',
+      cat_h3_bands: 'Bandas fotométricas (Johnson-Cousins y SDSS)',
+      cat_th_band: 'Banda',
+      cat_th_sys: 'Sistema',
+      cat_th_action: 'Acción',
+      cat_h3_tel: 'Telescopios y detectores preconfigurados',
+      cat_th_inst: 'Instrumento / sitio',
+      cat_th_pix: 'Píxel (µm)',
+      btn_use: 'Usar',
+      btn_load: 'Cargar',
+      mod_h2: 'Formulación matemática y alcance del modelo',
+      mod_intro: 'El cálculo sigue el haz desde el flujo incidente en el tope de la atmósfera (TOA) hasta los fotoelectrones extraídos en la apertura fotométrica, conservando explícitamente cada factor de pérdida.',
+      mod_h3_1: '1. Flujo fotónico y transmisión en el tren óptico',
+      mod_p1: 'En esta interfaz cliente se utiliza una aproximación de banda rectangular centrada en <var>λ</var><sub>0</sub> de ancho Δ<var>λ</var> con flujo de referencia <var>F</var><sub>0</sub> y energía de fotón <var>E</var><sub>γ</sub> = <var>hc</var>/<var>λ</var><sub>0</sub>. La transmisión atmosférica se parametriza mediante la ley de extinción <var>T</var><sub>atm</sub> = 10<sup>−0.4 <var>k</var> <var>X</var></sup>, y el área efectiva descuenta la obstrucción central <var>A</var><sub>eff</sub> = (π/4)(<var>D</var>² − <var>d</var>²).',
+      mod_note1: 'Nota de alcance: el paquete Python completo (<code>photon-budget</code>) integra espectros tabulados, líneas de emisión y curvas de transmisión dependientes de λ mediante <code>astropy.units</code> y <code>synphot</code>. Esta interfaz web estática evalúa el modelo analítico por banda para inspección inmediata sin backend. En ambos motores, el brillo superficial de cielo configurado se propaga con el mismo throughput del sistema.',
+      mod_h3_2: '2. Ecuación canónica CCD de relación señal/ruido',
+      mod_p2a: 'Para <var>N</var><sub>exp</sub> subexposiciones de duración <var>t</var><sub>sub</sub> (<var>t</var><sub>tot</sub> = <var>N</var><sub>exp</sub> · <var>t</var><sub>sub</sub>) y una apertura de extracción que abarca <var>N</var><sub>pix</sub> píxeles:',
+      mod_p2b: 'donde <var>S</var> = EE(<var>r</var>) · <var>Ṅ</var><sub>e⁻</sub> · <var>t</var><sub>tot</sub> es la señal de la fuente en la apertura (para fuentes extendidas se integra sobre el área angular Ω<sub>ap</sub> = π<var>r</var>²), <var>B</var> son los fotoelectrones del cielo, <var>D</var> = <var>I</var><sub>dark</sub> · <var>N</var><sub>pix</sub> · <var>t</var><sub>tot</sub> es la corriente oscura térmica y σ<sub>RN</sub> es el ruido de lectura RMS por píxel y lectura.',
+      mod_h3_3: '3. PSF gaussiana y energía encerrada',
+      mod_p3: 'Aproximando la PSF por una gaussiana bidimensional de desviación estándar σ<sub>PSF</sub> = FWHM / 2.35482, la fracción de energía encerrada dentro de un radio <var>r</var> es:',
+      mod_f3: 'EE(<var>r</var>) = 1 − exp(−<var>r</var>² / (2σ<sub>PSF</sub>²)) &nbsp;&nbsp;·&nbsp;&nbsp; <var>r</var><sub>opt</sub> ≈ 1.346 σ<sub>PSF</sub> ≈ 0.57 FWHM (límite dominado por cielo)',
+      mod_h3_4: '4. Regímenes asintóticos de ruido',
+      mod_th_reg: 'Régimen',
+      mod_th_cond: 'Condición dominante',
+      mod_th_scale: 'Escalado de SNR',
+      mod_reg_shot: 'Disparo de fuente (shot)',
+      mod_reg_sky: 'Fondo de cielo',
+      mod_reg_rn: 'Ruido de lectura',
+      cli_h2: 'Uso desde línea de comandos (paquete Python)',
+      cli_p: 'Para integración espectral completa con <code>astropy</code> y <code>synphot</code>, configuraciones YAML reproducibles y líneas de emisión angostas, ejecutá el motor Python localmente:',
+      cli_code: `# Instalar dependencias en entorno local (con uv o pip)
+pip install -e .
+
+# Generar configuración de ejemplo y calcular ledger completo
+photon-budget demo
+
+# Calcular presupuesto fotónico y cascada de pérdidas desde YAML
+photon-budget calculate demo_observation.yaml
+photon-budget losses demo_observation.yaml
+
+# Resolver tiempo de exposición y magnitud límite
+photon-budget exposure demo_observation.yaml --snr 100
+photon-budget limit demo_observation.yaml --snr 5
+
+# Demostración de línea de emisión angosta (H-alpha)
+photon-budget demo-line`,
+      footer_title: '<strong>photon-budget</strong> — Motor de contabilidad fotónica y cálculo de SNR para astronomía observacional.',
+      footer_license: 'Obra original dedicada al dominio público bajo <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal (Public Domain Dedication)</a> (<a href="https://github.com/lorenhey/photon-budget/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>). Las dependencias externas de Python conservan sus licencias originales.',
+      footer_static: 'Sitio estático local sin dependencias externas en navegador.',
+      regimes: {
+        source_shot: 'Disparo de fuente (shot)',
+        sky_background: 'Fondo de cielo',
+        read_noise: 'Ruido de lectura',
+        dark_current: 'Corriente oscura',
+        none: 'Sin ruido'
+      },
+      bottleneck_prefix: 'Cuello',
+      saturated: 'SATURADO',
+      linear: 'Lineal',
+      toa_ext: 'Flujo TOA en apertura / m²',
+      toa_pt: 'Flujo incidente TOA (por m²)',
+      unit_ph: 'fot/s',
+      unit_ph_m2: 'fot/s/m²',
+      geom_area: 'Área geométrica',
+      eff_area: 'Área efectiva',
+      net_trans: 'Transmisión neta TOA→señal',
+      largest_loss: '(mayor pérdida)',
+      led_src: 'Señal de la fuente (S)',
+      led_sky: 'Fondo de cielo en apertura (B)',
+      led_dark: 'Corriente oscura en apertura (D)',
+      led_rn: 'Ruido de lectura (N_pix · N_exp · σ_RN²)',
+      led_tot_var: 'Varianza total (σ_total²)',
+      led_snr: 'Relación señal / ruido (SNR)',
+      led_peak: 'Píxel central / pozo lleno',
+      inv_exp_detail: (n, perSub, single) => `Con ${n} tomas: ${perSub.toFixed(1)} s/toma · En 1 toma: ${single}`,
+      inv_unreachable: 'No alcanzable',
+      inv_zero_sig: 'Tasa de señal nula en las condiciones actuales.',
+      inv_lim_detail: (band, snr, dur) => `Banda ${band}, SNR = ${snr.toFixed(1)} en ${dur}`,
+      inv_out_of_range: 'Fuera de rango',
+      inv_check_params: 'Revisá señal y parámetros de exposición.',
+      inv_sat_detail: (pct, eVal, full) => `Al ${pct.toFixed(0)}% del pozo (${eVal.toFixed(0)} e⁻) · 100% pozo en ${full}`,
+      inv_sky_detail: (ratio) => `Criterio B_pix = ${ratio.toFixed(1)} × σ_RN² por píxel y toma`,
+      inv_zero_sky: 'Tasa de cielo nula por píxel.'
+    },
+    en: {
+      page_title: 'photon-budget — Astronomical Photon Budget & SNR Calculator',
+      site_subtitle: 'Photon accounting ledger, CCD signal-to-noise ratio equation, and exposure planning.',
+      lang_label: 'Language:',
+      theme_label: 'Theme:',
+      theme_system: 'System',
+      theme_light: 'Light',
+      theme_dark: 'Dark',
+      btn_print: 'Print',
+      link_github: 'GitHub Repository',
+      nav_calc: 'Parameters & calc',
+      nav_cascade: 'Photon cascade',
+      nav_ledger: 'CCD budget',
+      nav_snr: 'SNR curve',
+      nav_inverse: 'Inverse solvers',
+      nav_catalog: 'Instrument catalog',
+      nav_model: 'Formulation & scope',
+      nav_cli: 'Python CLI',
+      legend_presets: 'Observation presets',
+      lbl_preset_tel: 'Telescope & detector',
+      lbl_preset_src: 'Astronomical source',
+      lbl_preset_sky: 'Site & sky brightness',
+      lbl_band: 'Photometric band',
+      btn_reset: 'Reset defaults',
+      legend_source: 'Source & sky background',
+      src_point: 'Point',
+      src_extended: 'Extended',
+      lbl_mag_point: 'Magnitude <span class="field-unit">(mag)</span>',
+      lbl_mag_ext: 'Surface brightness <span class="field-unit">(mag/arcsec²)</span>',
+      lbl_sky_mag: 'Sky <span class="field-unit">(mag/arcsec²)</span>',
+      legend_atm_opt: 'Atmosphere & optics',
+      lbl_airmass: 'Airmass <var>X</var> <span class="field-unit">(0 = space)</span>',
+      lbl_seeing: 'Seeing FWHM <span class="field-unit">(")</span>',
+      lbl_diameter: 'Aperture <var>D</var> <span class="field-unit">(m)</span>',
+      lbl_obstruction: 'Central obstruction <var>d</var> <span class="field-unit">(m)</span>',
+      lbl_focal: 'Focal length <var>F</var> <span class="field-unit">(mm)</span>',
+      lbl_opt_th: 'Optical + filter throughput <span class="field-unit">(%)</span>',
+      legend_detector: 'Detector & exposure strategy',
+      lbl_pixel: 'Pixel size <span class="field-unit">(µm)</span>',
+      lbl_binning: 'Binning',
+      lbl_qe: 'Quantum efficiency QE <span class="field-unit">(%)</span>',
+      lbl_rn: 'Read noise <span class="field-unit">(e⁻ RMS)</span>',
+      lbl_dark: 'Dark current <span class="field-unit">(e⁻/s/pix)</span>',
+      lbl_fw: 'Full well <span class="field-unit">(e⁻)</span>',
+      lbl_tsub: 'Subexposure <var>t</var><sub>sub</sub> <span class="field-unit">(s)</span>',
+      lbl_nexp: 'Number of exposures <var>N</var><sub>exp</sub>',
+      lbl_ap: 'Aperture radius <span class="field-unit">(× FWHM)</span>',
+      sum_th_snr: 'Total SNR',
+      sum_th_time: 'Integration',
+      sum_th_regime: 'Dominant regime',
+      sum_th_peak: 'Peak pixel',
+      sum_th_ap: 'Scale & aperture',
+      h2_cascade: '1. Optical train photon ledger',
+      cas_th_stage: 'System stage',
+      cas_th_factor: 'Stage factor',
+      cas_th_rate: 'Resulting rate',
+      cas_th_cum: 'Cumulative',
+      h2_ledger: '2. Electron & variance budget (CCD equation)',
+      led_th_term: 'Term in aperture',
+      led_th_rate: 'Rate / param.',
+      led_th_cum: 'Cumulative',
+      led_th_var: 'Variance (e⁻²)',
+      h2_snr_curve: '3. SNR progression vs. subexposure time',
+      h2_inverse: '4. Inverse problems',
+      inv_h3_exp: 'Required exposure for target SNR',
+      inv_h3_lim: 'Limiting detection magnitude',
+      inv_h3_sat: 'Max subexposure before saturation',
+      inv_h3_sky: 'Min sky-limited subexposure',
+      inv_lbl_well: 'Well (%):',
+      btn_calc: 'Calculate',
+      cat_h2: 'Photometric bands and reference telescope catalog',
+      cat_note: 'Table values match the exact parameters used by the client-side engine. You can load any band or instrument directly into the calculator above.',
+      cat_h3_bands: 'Photometric bands (Johnson-Cousins & SDSS)',
+      cat_th_band: 'Band',
+      cat_th_sys: 'System',
+      cat_th_action: 'Action',
+      cat_h3_tel: 'Preconfigured telescopes & detectors',
+      cat_th_inst: 'Instrument / site',
+      cat_th_pix: 'Pixel (µm)',
+      btn_use: 'Use',
+      btn_load: 'Load',
+      mod_h2: 'Mathematical formulation and model scope',
+      mod_intro: 'The calculation tracks the beam from the incident flux at top of atmosphere (TOA) to the photoelectrons extracted in the photometric aperture, preserving every loss factor explicitly.',
+      mod_h3_1: '1. Photon flux and optical train throughput',
+      mod_p1: 'This client-side interface uses a rectangular passband approximation centered at <var>λ</var><sub>0</sub> of width Δ<var>λ</var> with reference flux <var>F</var><sub>0</sub> and photon energy <var>E</var><sub>γ</sub> = <var>hc</var>/<var>λ</var><sub>0</sub>. Atmospheric transmission follows the extinction law <var>T</var><sub>atm</sub> = 10<sup>−0.4 <var>k</var> <var>X</var></sup>, and effective collecting area subtracts central obstruction <var>A</var><sub>eff</sub> = (π/4)(<var>D</var>² − <var>d</var>²).',
+      mod_note1: 'Scope note: the full Python package (<code>photon-budget</code>) integrates tabulated spectra, emission lines, and λ-dependent transmission curves via <code>astropy.units</code> and <code>synphot</code>. This static web interface evaluates the analytical band model for instant offline inspection. In both engines, configured sky surface brightness propagates through the same system throughput.',
+      mod_h3_2: '2. Canonical CCD signal-to-noise ratio equation',
+      mod_p2a: 'For <var>N</var><sub>exp</sub> subexposures of duration <var>t</var><sub>sub</sub> (<var>t</var><sub>tot</sub> = <var>N</var><sub>exp</sub> · <var>t</var><sub>sub</sub>) and an extraction aperture covering <var>N</var><sub>pix</sub> pixels:',
+      mod_p2b: 'where <var>S</var> = EE(<var>r</var>) · <var>Ṅ</var><sub>e⁻</sub> · <var>t</var><sub>tot</sub> is the source signal in the aperture (for extended sources integrated over solid angle Ω<sub>ap</sub> = π<var>r</var>²), <var>B</var> is sky background charge, <var>D</var> = <var>I</var><sub>dark</sub> · <var>N</var><sub>pix</sub> · <var>t</var><sub>tot</sub> is thermal dark current, and σ<sub>RN</sub> is RMS read noise per pixel per read.',
+      mod_h3_3: '3. Gaussian PSF and encircled energy',
+      mod_p3: 'Approximating the PSF as a 2D Gaussian with standard deviation σ<sub>PSF</sub> = FWHM / 2.35482, the encircled energy fraction within radius <var>r</var> is:',
+      mod_f3: 'EE(<var>r</var>) = 1 − exp(−<var>r</var>² / (2σ<sub>PSF</sub>²)) &nbsp;&nbsp;·&nbsp;&nbsp; <var>r</var><sub>opt</sub> ≈ 1.346 σ<sub>PSF</sub> ≈ 0.57 FWHM (sky-dominated limit)',
+      mod_h3_4: '4. Asymptotic noise regimes',
+      mod_th_reg: 'Regime',
+      mod_th_cond: 'Dominant condition',
+      mod_th_scale: 'SNR scaling',
+      mod_reg_shot: 'Source shot noise',
+      mod_reg_sky: 'Sky background',
+      mod_reg_rn: 'Read noise',
+      cli_h2: 'Command-line usage (Python package)',
+      cli_p: 'For full spectral integration with <code>astropy</code> and <code>synphot</code>, reproducible YAML configs, and narrow emission lines, run the Python engine locally:',
+      cli_code: `# Install dependencies in a local environment (with uv or pip)
+pip install -e .
+
+# Generate example config and run full ledger
+photon-budget demo
+
+# Compute photon budget and loss cascade from YAML
+photon-budget calculate demo_observation.yaml
+photon-budget losses demo_observation.yaml
+
+# Solve exposure time and limiting magnitude
+photon-budget exposure demo_observation.yaml --snr 100
+photon-budget limit demo_observation.yaml --snr 5
+
+# Narrowband emission-line example (H-alpha)
+photon-budget demo-line`,
+      footer_title: '<strong>photon-budget</strong> — Photon accounting and SNR calculation engine for observational astronomy.',
+      footer_license: 'Original work dedicated to the public domain under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal (Public Domain Dedication)</a> (<a href="https://github.com/lorenhey/photon-budget/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>). External Python dependencies retain their respective licenses.',
+      footer_static: 'Local static site with zero external browser dependencies.',
+      regimes: {
+        source_shot: 'Source shot noise',
+        sky_background: 'Sky background',
+        read_noise: 'Read noise',
+        dark_current: 'Dark current',
+        none: 'No noise'
+      },
+      bottleneck_prefix: 'Bottleneck',
+      saturated: 'SATURATED',
+      linear: 'Linear',
+      toa_ext: 'TOA flux in aperture / m²',
+      toa_pt: 'Incident TOA flux (per m²)',
+      unit_ph: 'ph/s',
+      unit_ph_m2: 'ph/s/m²',
+      geom_area: 'Geometric area',
+      eff_area: 'Effective area',
+      net_trans: 'Net TOA→signal throughput',
+      largest_loss: '(largest loss)',
+      led_src: 'Source signal (S)',
+      led_sky: 'Sky background in aperture (B)',
+      led_dark: 'Dark current in aperture (D)',
+      led_rn: 'Read noise (N_pix · N_exp · σ_RN²)',
+      led_tot_var: 'Total variance (σ_total²)',
+      led_snr: 'Signal-to-noise ratio (SNR)',
+      led_peak: 'Peak pixel / full well',
+      inv_exp_detail: (n, perSub, single) => `With ${n} exp.: ${perSub.toFixed(1)} s/exp · Single exp.: ${single}`,
+      inv_unreachable: 'Unreachable',
+      inv_zero_sig: 'Zero signal rate under current conditions.',
+      inv_lim_detail: (band, snr, dur) => `${band} band, SNR = ${snr.toFixed(1)} in ${dur}`,
+      inv_out_of_range: 'Out of range',
+      inv_check_params: 'Check signal and exposure parameters.',
+      inv_sat_detail: (pct, eVal, full) => `At ${pct.toFixed(0)}% well (${eVal.toFixed(0)} e⁻) · 100% well in ${full}`,
+      inv_sky_detail: (ratio) => `Criterion B_pix = ${ratio.toFixed(1)} × σ_RN² per pixel per frame`,
+      inv_zero_sky: 'Zero sky rate per pixel.'
+    }
+  };
+
+  let currentLang = 'es';
+  try {
+    const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+    if (savedLang === 'en' || savedLang === 'es') currentLang = savedLang;
+  } catch (_) {
+    currentLang = 'es';
+  }
+
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.es[key] || key;
+  }
+
+  function formatCascadeStage(step, ledger) {
+    const p = appState.params;
+    if (currentLang === 'en') {
+      switch (step.id) {
+        case 'toa':
+          return { name: 'Top of atmosphere (geometric area)', unit: 'ph/s' };
+        case 'atmosphere':
+          return {
+            name: p.airmass <= 0
+              ? 'No atmosphere (space)'
+              : `After atmosphere (X = ${p.airmass.toFixed(2)}, k = ${ledger.band.ext_coeff.toFixed(2)})`,
+            unit: 'ph/s'
+          };
+        case 'obstruction':
+          return { name: 'After central obstruction', unit: 'ph/s' };
+        case 'optics':
+          return { name: 'After optical train & filter', unit: 'ph/s' };
+        case 'detector':
+          return { name: 'Generated photoelectrons (QE)', unit: 'e-/s' };
+        case 'extraction':
+          return {
+            name: ledger.sourceType === 'point'
+              ? `Extracted signal (EE, r = ${ledger.apertureRadiusArcsec.toFixed(2)}")`
+              : `Extracted signal (aperture r = ${ledger.apertureRadiusArcsec.toFixed(2)}")`,
+            unit: 'e-/s'
+          };
+        default:
+          return { name: step.name, unit: step.unit };
+      }
+    }
+    return { name: step.name, unit: step.unit };
+  }
 
   // --- Theme toggle (default: system) ---
   const themeButtons = document.querySelectorAll('.theme-btn[data-theme-choice]');
+  const langButtons = document.querySelectorAll('.lang-btn[data-lang-choice]');
 
   function getSavedTheme() {
     try {
@@ -49,7 +409,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Default state synchronized with initial presets ---
   const DEFAULT_TELESCOPE = PhotonCatalog.TELESCOPES[0];
   const DEFAULT_SOURCE = PhotonCatalog.SOURCES[0];
-  const DEFAULT_SKY = PhotonCatalog.SKY_SITES[1]; // Cielo rural (21.2 mag/arcsec², seeing 1.8")
+  const DEFAULT_SKY = PhotonCatalog.SKY_SITES[1];
 
   function buildDefaultParams() {
     return {
@@ -150,39 +510,108 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnSolveSkyMin = document.getElementById('btn-solve-sky-min');
   const resultSolveSkyMin = document.getElementById('sky-min-solution-result');
 
-  // Reference catalog tables
+  // Reference catalog tables & CLI code block
   const bandsCatalogBody = document.getElementById('catalog-bands-body');
   const telescopesCatalogBody = document.getElementById('catalog-telescopes-body');
+  const cliCodeBlock = document.getElementById('cli-code-block');
 
   // --- Populate presets & catalogs ---
-  PhotonCatalog.TELESCOPES.forEach(t => {
-    const opt = document.createElement('option');
-    opt.value = t.id;
-    opt.textContent = t.name;
-    telescopeSelect.appendChild(opt);
-  });
+  function populatePresets() {
+    const prevTel = telescopeSelect.value || DEFAULT_TELESCOPE.id;
+    const prevSrc = sourceSelect.value || DEFAULT_SOURCE.id;
+    const prevSky = skySelect.value || DEFAULT_SKY.id;
+    const prevBand = bandSelect.value || 'johnson_v';
 
-  PhotonCatalog.SOURCES.forEach(s => {
-    const opt = document.createElement('option');
-    opt.value = s.id;
-    opt.textContent = s.name;
-    sourceSelect.appendChild(opt);
-  });
+    telescopeSelect.innerHTML = '';
+    PhotonCatalog.TELESCOPES.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = currentLang === 'en' ? (item.nameEn || item.name) : item.name;
+      if (item.id === prevTel) opt.selected = true;
+      telescopeSelect.appendChild(opt);
+    });
 
-  PhotonCatalog.SKY_SITES.forEach(ss => {
-    const opt = document.createElement('option');
-    opt.value = ss.id;
-    opt.textContent = ss.name;
-    if (ss.id === DEFAULT_SKY.id) opt.selected = true;
-    skySelect.appendChild(opt);
-  });
+    sourceSelect.innerHTML = '';
+    PhotonCatalog.SOURCES.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = currentLang === 'en' ? (item.nameEn || item.name) : item.name;
+      if (item.id === prevSrc) opt.selected = true;
+      sourceSelect.appendChild(opt);
+    });
 
-  Object.entries(PhotonEngine.BANDS).forEach(([key, b]) => {
-    const opt = document.createElement('option');
-    opt.value = key;
-    opt.textContent = `${b.name} (${b.lambda0_angstrom} Å)`;
-    if (key === 'johnson_v') opt.selected = true;
-    bandSelect.appendChild(opt);
+    skySelect.innerHTML = '';
+    PhotonCatalog.SKY_SITES.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = currentLang === 'en' ? (item.nameEn || item.name) : item.name;
+      if (item.id === prevSky) opt.selected = true;
+      skySelect.appendChild(opt);
+    });
+
+    if (bandSelect.options.length === 0) {
+      Object.entries(PhotonEngine.BANDS).forEach(([key, b]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = `${b.name} (${b.lambda0_angstrom} Å)`;
+        if (key === prevBand) opt.selected = true;
+        bandSelect.appendChild(opt);
+      });
+    }
+  }
+
+  function applyLanguage(lang, persist = true) {
+    currentLang = lang === 'en' ? 'en' : 'es';
+    document.documentElement.lang = currentLang;
+    document.title = t('page_title');
+
+    langButtons.forEach(btn => {
+      const active = btn.getAttribute('data-lang-choice') === currentLang;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (I18N[currentLang][key] !== undefined) {
+        el.textContent = I18N[currentLang][key];
+      }
+    });
+
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const key = el.getAttribute('data-i18n-html');
+      if (I18N[currentLang][key] !== undefined) {
+        el.innerHTML = I18N[currentLang][key];
+      }
+    });
+
+    if (cliCodeBlock) {
+      cliCodeBlock.textContent = t('cli_code');
+    }
+
+    summarySnr.setAttribute('data-label', t('sum_th_snr'));
+    summaryTime.setAttribute('data-label', t('sum_th_time'));
+    summaryRegime.setAttribute('data-label', t('sum_th_regime'));
+    summaryPeak.setAttribute('data-label', t('sum_th_peak'));
+    summaryAperture.setAttribute('data-label', t('sum_th_ap'));
+
+    if (persist) {
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      } catch (_) {
+        // ignore storage restrictions
+      }
+    }
+
+    populatePresets();
+    renderCatalogTables();
+    syncInputsFromState();
+    recalculate();
+  }
+
+  langButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyLanguage(btn.getAttribute('data-lang-choice'), true);
+    });
   });
 
   function renderCatalogTables() {
@@ -195,7 +624,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td class="num">${b.delta_lambda_angstrom}</td>
           <td class="num">${b.f0_erg_s_cm2_ang.toExponential(2)}</td>
           <td class="num">${b.ext_coeff.toFixed(2)}</td>
-          <td class="num"><button type="button" class="inline-action-btn" data-use-band="${key}">Usar</button></td>
+          <td class="num"><button type="button" class="inline-action-btn" data-use-band="${key}">${t('btn_use')}</button></td>
         </tr>
       `).join('');
 
@@ -211,19 +640,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (telescopesCatalogBody) {
-      telescopesCatalogBody.innerHTML = PhotonCatalog.TELESCOPES.map(t => `
-        <tr>
-          <td><strong>${t.name}</strong><br><span class="note">${t.location}</span></td>
-          <td class="num">${t.diameterM.toFixed(2)}</td>
-          <td class="num">${t.obstructionM.toFixed(2)}</td>
-          <td class="num">${t.focalLengthMm.toFixed(0)}</td>
-          <td class="num">${(t.opticalThroughput * 100).toFixed(0)}%</td>
-          <td class="num">${t.pixelSizeUm.toFixed(2)}</td>
-          <td class="num">${(t.qe * 100).toFixed(0)}%</td>
-          <td class="num">${t.readNoiseE.toFixed(1)}</td>
-          <td class="num"><button type="button" class="inline-action-btn" data-use-tel="${t.id}">Cargar</button></td>
-        </tr>
-      `).join('');
+      telescopesCatalogBody.innerHTML = PhotonCatalog.TELESCOPES.map(tel => {
+        const name = currentLang === 'en' ? (tel.nameEn || tel.name) : tel.name;
+        const loc = currentLang === 'en' ? (tel.locationEn || tel.location) : tel.location;
+        return `
+          <tr>
+            <td><strong>${name}</strong><br><span class="note">${loc}</span></td>
+            <td class="num">${tel.diameterM.toFixed(2)}</td>
+            <td class="num">${tel.obstructionM.toFixed(2)}</td>
+            <td class="num">${tel.focalLengthMm.toFixed(0)}</td>
+            <td class="num">${(tel.opticalThroughput * 100).toFixed(0)}%</td>
+            <td class="num">${tel.pixelSizeUm.toFixed(2)}</td>
+            <td class="num">${(tel.qe * 100).toFixed(0)}%</td>
+            <td class="num">${tel.readNoiseE.toFixed(1)}</td>
+            <td class="num"><button type="button" class="inline-action-btn" data-use-tel="${tel.id}">${t('btn_load')}</button></td>
+          </tr>
+        `;
+      }).join('');
 
       telescopesCatalogBody.querySelectorAll('[data-use-tel]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -243,9 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
     radioSourceExtended.checked = p.sourceType === 'extended';
 
     const activeMag = p.sourceType === 'point' ? p.magnitude : p.surfaceBrightness;
-    labelMagTitle.innerHTML = p.sourceType === 'point'
-      ? 'Magnitud <span class="field-unit">(mag)</span>'
-      : 'Brillo superficial <span class="field-unit">(mag/arcsec²)</span>';
+    labelMagTitle.innerHTML = p.sourceType === 'point' ? t('lbl_mag_point') : t('lbl_mag_ext');
     inputMag.value = activeMag.toFixed(1);
     rangeMag.value = Math.max(5, Math.min(26, activeMag));
 
@@ -273,18 +704,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applyTelescopePreset(id) {
-    const t = PhotonCatalog.TELESCOPES.find(x => x.id === id);
-    if (!t) return;
-    appState.params.diameterM = t.diameterM;
-    appState.params.focalLengthMm = t.focalLengthMm;
-    appState.params.obstructionM = t.obstructionM;
-    appState.params.opticalThroughput = t.opticalThroughput;
-    appState.params.pixelSizeUm = t.pixelSizeUm;
-    appState.params.readNoiseE = t.readNoiseE;
-    appState.params.darkCurrentEPerSecPix = t.darkCurrentEPerSecPix;
-    appState.params.fullWellE = t.fullWellE;
-    appState.params.qe = t.qe;
-    appState.params.airmass = t.defaultAirmass;
+    const tel = PhotonCatalog.TELESCOPES.find(x => x.id === id);
+    if (!tel) return;
+    appState.params.diameterM = tel.diameterM;
+    appState.params.focalLengthMm = tel.focalLengthMm;
+    appState.params.obstructionM = tel.obstructionM;
+    appState.params.opticalThroughput = tel.opticalThroughput;
+    appState.params.pixelSizeUm = tel.pixelSizeUm;
+    appState.params.readNoiseE = tel.readNoiseE;
+    appState.params.darkCurrentEPerSecPix = tel.darkCurrentEPerSecPix;
+    appState.params.fullWellE = tel.fullWellE;
+    appState.params.qe = tel.qe;
+    appState.params.airmass = tel.defaultAirmass;
     syncInputsFromState();
     recalculate();
   }
@@ -403,13 +834,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function regimeLabel(key) {
-    switch (key) {
-      case 'source_shot': return 'Disparo de fuente (shot)';
-      case 'sky_background': return 'Fondo de cielo';
-      case 'read_noise': return 'Ruido de lectura';
-      case 'dark_current': return 'Corriente oscura';
-      default: return 'Sin ruido';
-    }
+    const map = I18N[currentLang].regimes;
+    return map[key] || map.none;
   }
 
   // --- Inverse solvers ---
@@ -417,7 +843,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const p = appState.params;
     const nExp = Math.max(1, Math.round(p.nExposures || 1));
 
-    // 1. Required exposure for target SNR
     const targetSnr = parseFloat(inputTargetSnr.value);
     if (Number.isFinite(targetSnr) && targetSnr > 0) {
       const tTot = PhotonEngine.solveExposure(p, targetSnr);
@@ -426,14 +851,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const tPerSub = tTot / nExp;
         resultSolveExposure.innerHTML = `
           <strong>${formatDuration(tTot)}</strong>
-          <span class="solver-detail">Con ${nExp} tomas: ${tPerSub.toFixed(1)} s/toma · En 1 toma: ${formatDuration(tSingle)}</span>
+          <span class="solver-detail">${I18N[currentLang].inv_exp_detail(nExp, tPerSub, formatDuration(tSingle))}</span>
         `;
       } else {
-        resultSolveExposure.innerHTML = `<strong>No alcanzable</strong><span class="solver-detail">Tasa de señal nula en las condiciones actuales.</span>`;
+        resultSolveExposure.innerHTML = `<strong>${t('inv_unreachable')}</strong><span class="solver-detail">${t('inv_zero_sig')}</span>`;
       }
     }
 
-    // 2. Limiting magnitude / surface brightness
     const limitSnr = parseFloat(inputLimitSnr.value);
     if (Number.isFinite(limitSnr) && limitSnr > 0) {
       const lim = PhotonEngine.solveLimitingMagnitude(p, limitSnr);
@@ -442,14 +866,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (Number.isFinite(lim)) {
         resultSolveLimit.innerHTML = `
           <strong>${lim.toFixed(2)} ${unit}</strong>
-          <span class="solver-detail">Banda ${bandName}, SNR = ${limitSnr.toFixed(1)} en ${formatDuration(p.exposureS * nExp)}</span>
+          <span class="solver-detail">${I18N[currentLang].inv_lim_detail(bandName, limitSnr, formatDuration(p.exposureS * nExp))}</span>
         `;
       } else {
-        resultSolveLimit.innerHTML = `<strong>Fuera de rango</strong><span class="solver-detail">Revisá señal y parámetros de exposición.</span>`;
+        resultSolveLimit.innerHTML = `<strong>${t('inv_out_of_range')}</strong><span class="solver-detail">${t('inv_check_params')}</span>`;
       }
     }
 
-    // 3. Max subexposure before saturation fraction
     const satPct = parseFloat(inputSatFrac.value);
     if (Number.isFinite(satPct) && satPct > 0) {
       const frac = Math.min(100, Math.max(5, satPct)) / 100.0;
@@ -457,21 +880,20 @@ document.addEventListener('DOMContentLoaded', () => {
       const tFull = PhotonEngine.solveMaxSubexposure(p, 1.0);
       resultSolveSat.innerHTML = `
         <strong>${formatDuration(tMax)}</strong>
-        <span class="solver-detail">Al ${satPct.toFixed(0)}% del pozo (${(frac * p.fullWellE).toFixed(0)} e⁻) · 100% pozo en ${formatDuration(tFull)}</span>
+        <span class="solver-detail">${I18N[currentLang].inv_sat_detail(satPct, frac * p.fullWellE, formatDuration(tFull))}</span>
       `;
     }
 
-    // 4. Minimum subexposure for sky-limited regime
     const skyRatio = parseFloat(inputSkyRatio.value);
     if (Number.isFinite(skyRatio) && skyRatio > 0) {
       const tMin = PhotonEngine.solveMinSkyLimitedSubexposure(p, skyRatio);
       if (Number.isFinite(tMin)) {
         resultSolveSkyMin.innerHTML = `
           <strong>${formatDuration(tMin)}</strong>
-          <span class="solver-detail">Criterio B_pix = ${skyRatio.toFixed(1)} × σ_RN² por píxel y toma</span>
+          <span class="solver-detail">${I18N[currentLang].inv_sky_detail(skyRatio)}</span>
         `;
       } else {
-        resultSolveSkyMin.innerHTML = `<strong>N/A</strong><span class="solver-detail">Tasa de cielo nula por píxel.</span>`;
+        resultSolveSkyMin.innerHTML = `<strong>N/A</strong><span class="solver-detail">${t('inv_zero_sky')}</span>`;
       }
     }
   }
@@ -493,17 +915,18 @@ document.addEventListener('DOMContentLoaded', () => {
     renderSummary(ledger);
     renderCascadeSection(ledger);
     renderLedgerTable(ledger);
-    PhotonPlotter.renderSnrCurve(snrCurveContainer, appState.params, ledger);
+    PhotonPlotter.renderSnrCurve(snrCurveContainer, appState.params, ledger, currentLang);
     runInverseSolvers();
   }
 
   function renderSummary(ledger) {
+    const bottleneckName = formatCascadeStage(ledger.bottleneck, ledger).name.split('(')[0].trim();
     summarySnr.innerHTML = `${ledger.snr.toFixed(2)}<span class="summary-sub">${ledger.band.name} · T_sys = ${(ledger.totalThroughput * 100).toFixed(1)}%</span>`;
     summaryTime.innerHTML = `${ledger.tTotal.toFixed(0)} s<span class="summary-sub">${ledger.nExposures} × ${ledger.exposureS.toFixed(0)} s</span>`;
-    summaryRegime.innerHTML = `${regimeLabel(ledger.dominantNoise)}<span class="summary-sub">Cuello: ${ledger.bottleneck.name.split('(')[0].trim()} (${(ledger.bottleneck.stageFactor * 100).toFixed(1)}%)</span>`;
+    summaryRegime.innerHTML = `${regimeLabel(ledger.dominantNoise)}<span class="summary-sub">${t('bottleneck_prefix')}: ${bottleneckName} (${(ledger.bottleneck.stageFactor * 100).toFixed(1)}%)</span>`;
 
     const satClass = ledger.isSaturated ? 'status-danger' : 'status-ok';
-    const satText = ledger.isSaturated ? 'SATURADO' : 'Lineal';
+    const satText = ledger.isSaturated ? t('saturated') : t('linear');
     summaryPeak.innerHTML = `<span class="${satClass}">${satText}</span> (${(ledger.saturationFraction * 100).toFixed(1)}%)<span class="summary-sub">${formatCount(ledger.peakPixelElectrons)} / ${formatCount(ledger.fullWellE)} e⁻</span>`;
 
     summaryAperture.innerHTML = `${ledger.pixelScale.toFixed(2)}"/pix<span class="summary-sub">r = ${ledger.apertureRadiusArcsec.toFixed(2)}", N_pix = ${ledger.nPixExtraction.toFixed(1)}, EE = ${(ledger.encircledEnergy * 100).toFixed(1)}%</span>`;
@@ -512,28 +935,27 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderCascadeSection(ledger) {
     const aGeomM2 = ledger.geometricAreaCm2 / 10000.0;
     const aEffM2 = ledger.collectingAreaCm2 / 10000.0;
-    const toaLabel = ledger.sourceType === 'extended'
-      ? 'Flujo TOA en apertura / m²'
-      : 'Flujo incidente TOA (por m²)';
+    const toaLabel = ledger.sourceType === 'extended' ? t('toa_ext') : t('toa_pt');
 
     cascadeMeta.innerHTML = `
-      <span>${toaLabel}: <strong>${PhotonPlotter.formatRate(ledger.photonRateTOAPerM2)} fot/s/m²</strong></span>
-      <span>Área geométrica: <strong>${aGeomM2.toFixed(3)} m²</strong> (${formatCount(ledger.geometricAreaCm2)} cm²)</span>
-      <span>Área efectiva: <strong>${aEffM2.toFixed(3)} m²</strong> (${(ledger.obstructionThroughput * 100).toFixed(1)}%)</span>
-      <span>Transmisión neta TOA→señal: <strong>${(ledger.totalThroughput * 100).toFixed(1)}%</strong></span>
+      <span>${toaLabel}: <strong>${PhotonPlotter.formatRate(ledger.photonRateTOAPerM2)} ${t('unit_ph_m2')}</strong></span>
+      <span>${t('geom_area')}: <strong>${aGeomM2.toFixed(3)} m²</strong> (${formatCount(ledger.geometricAreaCm2)} cm²)</span>
+      <span>${t('eff_area')}: <strong>${aEffM2.toFixed(3)} m²</strong> (${(ledger.obstructionThroughput * 100).toFixed(1)}%)</span>
+      <span>${t('net_trans')}: <strong>${(ledger.totalThroughput * 100).toFixed(1)}%</strong></span>
     `;
 
-    PhotonPlotter.renderCascade(cascadePlotContainer, ledger);
+    PhotonPlotter.renderCascade(cascadePlotContainer, ledger, currentLang, formatCascadeStage);
 
     cascadeTableBody.innerHTML = ledger.cascade.map((st, idx) => {
       const isBottleneck = idx > 0 && st.id === ledger.bottleneck.id;
       const stagePct = `${(st.stageFactor * 100).toFixed(1)}%`;
       const cumPct = `${(st.cumulativeFactor * 100).toFixed(1)}%`;
+      const formatted = formatCascadeStage(st, ledger);
       return `
         <tr class="${idx === ledger.cascade.length - 1 ? 'row-total' : ''}">
-          <td>${idx + 1}. ${st.name}${isBottleneck ? ' <em>(mayor pérdida)</em>' : ''}</td>
+          <td>${idx + 1}. ${formatted.name}${isBottleneck ? ` <em>${t('largest_loss')}</em>` : ''}</td>
           <td class="num">${stagePct}</td>
-          <td class="num">${PhotonPlotter.formatRate(st.rate)} ${st.unit}</td>
+          <td class="num">${PhotonPlotter.formatRate(st.rate)} ${formatted.unit}</td>
           <td class="num">${cumPct}</td>
         </tr>
       `;
@@ -544,7 +966,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const totVar = ledger.totalVariance || 1;
     const rows = [
       {
-        label: 'Señal de la fuente (S)',
+        label: t('led_src'),
         val: `${formatCount(ledger.S)} e⁻`,
         rate: `${PhotonPlotter.formatRate(ledger.extractedSourceRate)} e⁻/s`,
         varVal: `${formatCount(ledger.varSource)} e⁻²`,
@@ -552,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dominant: ledger.dominantNoise === 'source_shot'
       },
       {
-        label: 'Fondo de cielo en apertura (B)',
+        label: t('led_sky'),
         val: `${formatCount(ledger.B)} e⁻`,
         rate: `${PhotonPlotter.formatRate(ledger.skyElectronsPerSecInAperture)} e⁻/s`,
         varVal: `${formatCount(ledger.varSky)} e⁻²`,
@@ -560,7 +982,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dominant: ledger.dominantNoise === 'sky_background'
       },
       {
-        label: 'Corriente oscura en apertura (D)',
+        label: t('led_dark'),
         val: `${formatCount(ledger.D)} e⁻`,
         rate: `${PhotonPlotter.formatRate(appState.params.darkCurrentEPerSecPix * ledger.nPixExtraction)} e⁻/s`,
         varVal: `${formatCount(ledger.varDark)} e⁻²`,
@@ -568,7 +990,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dominant: ledger.dominantNoise === 'dark_current'
       },
       {
-        label: 'Ruido de lectura (N_pix · N_exp · σ_RN²)',
+        label: t('led_rn'),
         val: '—',
         rate: `${appState.params.readNoiseE.toFixed(1)} e⁻/pix`,
         varVal: `${formatCount(ledger.varRead)} e⁻²`,
@@ -593,25 +1015,25 @@ document.addEventListener('DOMContentLoaded', () => {
     `).join('');
 
     const satClass = ledger.isSaturated ? 'status-danger' : 'status-ok';
-    const satState = ledger.isSaturated ? 'SATURADO' : 'Lineal';
+    const satState = ledger.isSaturated ? t('saturated') : t('linear');
 
     ledgerTableBody.innerHTML = `
       ${bodyRows}
       <tr class="row-total">
-        <td>Varianza total (σ_total²)</td>
+        <td>${t('led_tot_var')}</td>
         <td class="num">—</td>
         <td class="num">σ = ${formatCount(ledger.totalNoise)} e⁻</td>
         <td class="num">${formatCount(ledger.totalVariance)} e⁻²</td>
         <td class="num">100.0%</td>
       </tr>
       <tr class="row-emphasis">
-        <td>Relación señal / ruido (SNR)</td>
+        <td>${t('led_snr')}</td>
         <td class="num">t = ${ledger.tTotal.toFixed(0)} s</td>
         <td class="num">${ledger.snr.toFixed(2)}</td>
         <td class="num" colspan="2">${regimeLabel(ledger.dominantNoise)}</td>
       </tr>
       <tr>
-        <td>Píxel central / pozo lleno</td>
+        <td>${t('led_peak')}</td>
         <td class="num">${PhotonPlotter.formatRate(ledger.peakRatePerPix)} e⁻/s</td>
         <td class="num">${formatCount(ledger.peakPixelElectrons)} / ${formatCount(ledger.fullWellE)} e⁻</td>
         <td class="num">${(ledger.saturationFraction * 100).toFixed(1)}%</td>
@@ -621,7 +1043,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Initialize ---
-  renderCatalogTables();
-  syncInputsFromState();
-  recalculate();
+  applyLanguage(currentLang, false);
 });

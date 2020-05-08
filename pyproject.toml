@@ -1,7 +1,7 @@
 [project]
 name = "photon-budget"
-version = "2.0.0"
-description = "A transparent astrophysical photon accounting ledger and SNR calculator across the optical train, atmospheric path, and detector."
+version = "1.0.0"
+description = "Biblioteca Python y CLI para cálculos astronómicos de presupuesto fotónico, transmisión óptica y SNR en CCD/CMOS. / Python library and CLI for astronomical photon-budget, optical throughput, and CCD/CMOS SNR calculations."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

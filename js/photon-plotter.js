@@ -1,10 +1,33 @@
 /**
- * photon-budget — Scientific SVG Plotter
+ * photon-budget — Scientific SVG Plotter (ES / EN)
  * Publication-style monochromatic / ink-accent plots using CSS variables
  * so light and dark themes switch cleanly without re-hardcoding colors.
  */
 
 const PhotonPlotter = (() => {
+  const PLOT_TEXT = {
+    es: {
+      cascadeAria: 'Cascada de transmisión fotónica a través del tren óptico',
+      cascadeSubtitle: 'Fracción acumulada respecto del flujo TOA sobre área geométrica',
+      snrAria: 'Curva de relación señal a ruido en función del tiempo de subexposición',
+      snrSubtitle: 'SNR acumulado en función del tiempo por subexposición t_sub (eje horizontal logarítmico)',
+      satLabel: 'Saturación',
+      legendCurrent: (n) => `Estrategia actual (N_exp = ${n})`,
+      legendSingle: 'Toma individual (N_exp = 1)',
+      xAxisTitle: 'Tiempo por subexposición t_sub'
+    },
+    en: {
+      cascadeAria: 'Photon throughput cascade through the optical train',
+      cascadeSubtitle: 'Cumulative fraction relative to TOA flux over geometric aperture',
+      snrAria: 'Signal-to-noise ratio curve versus subexposure time',
+      snrSubtitle: 'Cumulative SNR versus subexposure time t_sub (logarithmic horizontal axis)',
+      satLabel: 'Saturation',
+      legendCurrent: (n) => `Current strategy (N_exp = ${n})`,
+      legendSingle: 'Single exposure (N_exp = 1)',
+      xAxisTitle: 'Subexposure time t_sub'
+    }
+  };
+
   function formatRate(val) {
     if (!Number.isFinite(val)) return '—';
     if (val === 0) return '0';
@@ -23,8 +46,9 @@ const PhotonPlotter = (() => {
    * Render Photon Throughput Cascade (horizontal bar plot, normalized 0..100%).
    * Strictly sized so labels never clip on the right edge.
    */
-  function renderCascade(container, ledger) {
+  function renderCascade(container, ledger, lang = 'es', stageFormatter = null) {
     if (!container || !ledger || !ledger.cascade || ledger.cascade.length === 0) return;
+    const t = PLOT_TEXT[lang === 'en' ? 'en' : 'es'];
 
     const cascade = ledger.cascade;
     const width = 760;
@@ -57,8 +81,9 @@ const PhotonPlotter = (() => {
       const barW = frac > 0 ? Math.max(2, frac * barMaxW) : 0;
       const isLast = idx === cascade.length - 1;
       const barClass = isLast ? 'plot-bar-final' : 'plot-bar';
-      const labelText = step.name.length > 42 ? `${step.name.slice(0, 40)}…` : step.name;
-      const valText = `${formatRate(step.rate)} ${step.unit} (${(frac * 100).toFixed(1)}%)`;
+      const formatted = stageFormatter ? stageFormatter(step, ledger) : { name: step.name, unit: step.unit };
+      const labelText = formatted.name.length > 42 ? `${formatted.name.slice(0, 40)}…` : formatted.name;
+      const valText = `${formatRate(step.rate)} ${formatted.unit} (${(frac * 100).toFixed(1)}%)`;
 
       rowsHtml += `
         <g>
@@ -71,8 +96,8 @@ const PhotonPlotter = (() => {
     });
 
     container.innerHTML = `
-      <svg viewBox="0 0 ${width} ${height}" class="scientific-plot" role="img" aria-label="Cascada de transmisión fotónica a través del tren óptico">
-        <text x="${barX}" y="14" class="plot-subtitle">Fracción acumulada respecto del flujo TOA sobre área geométrica</text>
+      <svg viewBox="0 0 ${width} ${height}" class="scientific-plot" role="img" aria-label="${escapeXml(t.cascadeAria)}">
+        <text x="${barX}" y="14" class="plot-subtitle">${escapeXml(t.cascadeSubtitle)}</text>
         ${gridHtml}
         <line x1="${barX}" y1="${padTop - 6}" x2="${barX}" y2="${axisY}" class="plot-axis" />
         <line x1="${barX}" y1="${axisY}" x2="${barX + barMaxW}" y2="${axisY}" class="plot-axis" />
@@ -83,12 +108,10 @@ const PhotonPlotter = (() => {
 
   /**
    * Render SNR vs Subexposure Time Curve (log-x, linear-y)
-   * Plots the configured N_exp strategy (matching the ledger SNR exactly)
-   * plus a dashed reference curve for N_exp = 1 when N_exp > 1, and a vertical
-   * saturation marker if t_sat falls within the displayed domain.
    */
-  function renderSnrCurve(container, baseParams, currentLedger) {
+  function renderSnrCurve(container, baseParams, currentLedger, lang = 'es') {
     if (!container || !baseParams || !currentLedger) return;
+    const t = PLOT_TEXT[lang === 'en' ? 'en' : 'es'];
 
     const width = 760;
     const height = 285;
@@ -102,7 +125,6 @@ const PhotonPlotter = (() => {
     const nExp = Math.max(1, Math.round(baseParams.nExposures || 1));
     const currentExp = Math.max(1, baseParams.exposureS || 1);
 
-    // Dense log-spaced grid from 1 s to 3600 s (extended if currentExp > 3600)
     const minT = 1;
     const maxT = Math.max(3600, Math.pow(10, Math.ceil(Math.log10(currentExp))));
     const nPts = 64;
@@ -112,11 +134,11 @@ const PhotonPlotter = (() => {
       times.push(Math.pow(10, logT));
     }
 
-    const snrMulti = times.map(t =>
-      PhotonEngine.calculatePhotonBudget({ ...baseParams, exposureS: t, nExposures: nExp }).snr
+    const snrMulti = times.map(tVal =>
+      PhotonEngine.calculatePhotonBudget({ ...baseParams, exposureS: tVal, nExposures: nExp }).snr
     );
     const snrSingle = nExp > 1
-      ? times.map(t => PhotonEngine.calculatePhotonBudget({ ...baseParams, exposureS: t, nExposures: 1 }).snr)
+      ? times.map(tVal => PhotonEngine.calculatePhotonBudget({ ...baseParams, exposureS: tVal, nExposures: 1 }).snr)
       : null;
 
     const rawMax = Math.max(1, currentLedger.snr, ...snrMulti);
@@ -125,8 +147,8 @@ const PhotonPlotter = (() => {
     const logMin = Math.log10(minT);
     const logMax = Math.log10(maxT);
 
-    function map(t, snr) {
-      const clampedT = Math.max(minT, Math.min(maxT, t));
+    function map(tVal, snr) {
+      const clampedT = Math.max(minT, Math.min(maxT, tVal));
       const px = padL + ((Math.log10(clampedT) - logMin) / (logMax - logMin)) * plotW;
       const py = padT + plotH - (Math.max(0, snr) / maxSnr) * plotH;
       return { px, py };
@@ -140,10 +162,9 @@ const PhotonPlotter = (() => {
     const mainPath = buildPath(snrMulti);
     const singlePath = snrSingle ? buildPath(snrSingle) : '';
 
-    // Grid and axes
     let gridHtml = '';
     const candidateTimeTicks = [1, 3, 10, 30, 60, 180, 600, 1800, 3600, 7200, 14400];
-    const timeTicks = candidateTimeTicks.filter(t => t >= minT && t <= maxT);
+    const timeTicks = candidateTimeTicks.filter(tt => tt >= minT && tt <= maxT);
     timeTicks.forEach(tt => {
       const p = map(tt, 0);
       gridHtml += `
@@ -165,7 +186,6 @@ const PhotonPlotter = (() => {
       `;
     }
 
-    // Saturation vertical threshold (100% full well)
     const tSat = PhotonEngine.solveMaxSubexposure(baseParams, 1.0);
     let satHtml = '';
     if (Number.isFinite(tSat) && tSat >= minT && tSat <= maxT) {
@@ -175,12 +195,11 @@ const PhotonPlotter = (() => {
       satHtml = `
         <line x1="${sp.px.toFixed(1)}" y1="${padT}" x2="${sp.px.toFixed(1)}" y2="${padT + plotH}" class="plot-sat-line" />
         <text x="${(sp.px + labelDx).toFixed(1)}" y="${padT + 14}" class="plot-sat-label" text-anchor="${labelAnchor}">
-          Saturación t = ${tSat.toFixed(0)} s
+          ${escapeXml(t.satLabel)} t = ${tSat.toFixed(0)} s
         </text>
       `;
     }
 
-    // Operating point marker with collision-free callout placement
     const curPt = map(currentExp, currentLedger.snr);
     const placeLeft = curPt.px > padL + plotW * 0.58;
     const placeBelow = curPt.py < padT + 42;
@@ -189,26 +208,25 @@ const PhotonPlotter = (() => {
     const labelY = curPt.py + (placeBelow ? 18 : -10);
     const markerText = `t_sub = ${currentExp.toFixed(0)} s (${nExp}×) → SNR = ${currentLedger.snr.toFixed(1)}`;
 
-    // Legend in upper-left corner of plot box
     const legendHtml = nExp > 1
       ? `
         <g transform="translate(${padL + 12}, ${padT + 14})">
           <line x1="0" y1="0" x2="22" y2="0" class="plot-curve-main" />
-          <text x="28" y="4" class="plot-legend">Estrategia actual (N_exp = ${nExp})</text>
+          <text x="28" y="4" class="plot-legend">${escapeXml(t.legendCurrent(nExp))}</text>
           <line x1="0" y1="16" x2="22" y2="16" class="plot-curve-ref" />
-          <text x="28" y="20" class="plot-legend">Toma individual (N_exp = 1)</text>
+          <text x="28" y="20" class="plot-legend">${escapeXml(t.legendSingle)}</text>
         </g>
       `
       : `
         <g transform="translate(${padL + 12}, ${padT + 14})">
           <line x1="0" y1="0" x2="22" y2="0" class="plot-curve-main" />
-          <text x="28" y="4" class="plot-legend">Toma individual (N_exp = 1)</text>
+          <text x="28" y="4" class="plot-legend">${escapeXml(t.legendSingle)}</text>
         </g>
       `;
 
     container.innerHTML = `
-      <svg viewBox="0 0 ${width} ${height}" class="scientific-plot" role="img" aria-label="Curva de relación señal a ruido en función del tiempo de subexposición">
-        <text x="${padL}" y="17" class="plot-subtitle">SNR acumulado en función del tiempo por subexposición t_sub (eje horizontal logarítmico)</text>
+      <svg viewBox="0 0 ${width} ${height}" class="scientific-plot" role="img" aria-label="${escapeXml(t.snrAria)}">
+        <text x="${padL}" y="17" class="plot-subtitle">${escapeXml(t.snrSubtitle)}</text>
         ${gridHtml}
         <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" class="plot-frame" />
         ${satHtml}
@@ -220,7 +238,7 @@ const PhotonPlotter = (() => {
           ${escapeXml(markerText)}
         </text>
         ${legendHtml}
-        <text x="${padL + plotW / 2}" y="${height - 10}" class="plot-axis-title" text-anchor="middle">Tiempo por subexposición t_sub</text>
+        <text x="${padL + plotW / 2}" y="${height - 10}" class="plot-axis-title" text-anchor="middle">${escapeXml(t.xAxisTitle)}</text>
         <text x="18" y="${padT + plotH / 2}" class="plot-axis-title" text-anchor="middle" transform="rotate(-90 18 ${padT + plotH / 2})">SNR</text>
       </svg>
     `;
