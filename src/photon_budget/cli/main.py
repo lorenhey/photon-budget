@@ -278,5 +278,13 @@ observation:
     console.print("Running [bold cyan]photon-budget calculate demo_line.yaml[/bold cyan]\n")
     calculate("demo_line.yaml")
 
+@app.command()
+def gui():
+    """Launch the Streamlit GUI."""
+    import os
+    import subprocess
+    gui_script = os.path.join(os.path.dirname(__file__), "..", "gui", "app.py")
+    subprocess.run(["streamlit", "run", gui_script])
+
 if __name__ == "__main__":
     app()
